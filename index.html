@@ -1,0 +1,3611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="RoomDrop" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Cpath d='M16 30L32 16l16 14v18a2 2 0 01-2 2H18a2 2 0 01-2-2V30z' fill='none' stroke='%23fff' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <title>RoomDrop — Mobile App (v22)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .toast-enter { animation: slideUp 0.22s ease-out; }
+    .banner-enter { animation: slideDown 0.25s ease-out; }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    .pulse-dot { animation: pulseDot 1.6s ease-in-out infinite; }
+    /* Clean dark-mode overrides for semantic surfaces & SVG blueprints */
+    html.dark body { background-color: #0f172a; color: #f1f5f9; }
+    html.dark .bg-white { background-color: #1e293b !important; }
+    html.dark .bg-slate-50, html.dark .bg-slate-50\/70, html.dark .bg-slate-50\/60 { background-color: #0f172a !important; }
+    html.dark .bg-slate-100 { background-color: #334155 !important; }
+    html.dark .border-slate-200, html.dark .border-slate-300, html.dark .border-slate-100 { border-color: #334155 !important; }
+    html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #334155 !important; }
+    html.dark .text-slate-900 { color: #f8fafc !important; }
+    html.dark .text-slate-800, html.dark .text-slate-700 { color: #e2e8f0 !important; }
+    html.dark .text-slate-600 { color: #cbd5e1 !important; }
+    html.dark .text-slate-500, html.dark .text-slate-400 { color: #94a3b8 !important; }
+    html.dark input, html.dark select { background-color: #0f172a !important; color: #f1f5f9 !important; border-color: #475569 !important; }
+    html.dark input::placeholder { color: #64748b !important; }
+    html.dark .blueprint-bg { fill: #0f172a !important; stroke: #818cf8 !important; }
+    html.dark .bg-indigo-50, html.dark .bg-indigo-50\/50, html.dark .bg-indigo-50\/40 { background-color: rgba(99, 102, 241, 0.16) !important; }
+    html.dark .bg-emerald-50, html.dark .bg-emerald-50\/50, html.dark .bg-emerald-50\/40 { background-color: rgba(16, 185, 129, 0.14) !important; }
+    html.dark .border-emerald-200, html.dark .border-emerald-300 { border-color: rgba(52, 211, 153, 0.45) !important; }
+    html.dark .text-emerald-800, html.dark .text-emerald-700 { color: #6ee7b7 !important; }
+    html.dark .border-indigo-100, html.dark .border-indigo-200 { border-color: rgba(129, 140, 248, 0.35) !important; }
+    html.dark .text-indigo-700, html.dark .text-indigo-600, html.dark .text-indigo-800 { color: #a5b4fc !important; }
+    html.dark .hover\:bg-indigo-50:hover { background-color: rgba(99, 102, 241, 0.22) !important; }
+    html.dark .hover\:bg-slate-100:hover, html.dark .hover\:bg-slate-200:hover { background-color: #334155 !important; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+
+  <!-- In-app Alert Banner -->
+  <div id="alert-banner" class="hidden sticky top-0 z-40 bg-emerald-600 text-white shadow-md">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-2.5 h-2.5 rounded-full bg-white pulse-dot shrink-0"></span>
+        <p id="alert-banner-text" class="text-xs sm:text-sm font-semibold truncate"></p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="alert-view-btn" type="button" class="text-xs font-semibold bg-white text-emerald-700 hover:bg-emerald-50 px-3 py-1 rounded-lg transition cursor-pointer">
+          View
+        </button>
+        <button id="alert-dismiss-btn" type="button" aria-label="Dismiss notification" class="text-emerald-100 hover:text-white text-lg leading-none px-1 cursor-pointer">
+          &times;
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="max-w-4xl mx-auto px-4 pt-6 pb-24 sm:py-10 sm:pb-24">
+
+    <!-- Header -->
+    <header class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2.5 mb-1.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5.25 9.75V19.5A1.5 1.5 0 006.75 21h10.5a1.5 1.5 0 001.5-1.5V9.75M9.75 21v-6h4.5v6" />
+            </svg>
+          </div>
+          <h1 class="text-2xl font-bold tracking-tight text-slate-900">RoomDrop</h1>
+          <span class="text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded-full">v22 · App</span>
+        </div>
+        <p class="text-slate-600 text-sm">
+          Search a location or apartment, pick the bed/bath config, and choose the building's exact floor-plan layout names to watch.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0 flex-wrap">
+        <button
+          id="open-mobile-setup-btn"
+          type="button"
+          class="inline-flex items-center gap-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white border border-indigo-600 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="7" y="2.5" width="10" height="19" rx="2" />
+            <line x1="11" y1="18" x2="13" y2="18" stroke-linecap="round" />
+          </svg>
+          <span>Get App</span>
+        </button>
+        <button
+          id="theme-toggle-btn"
+          type="button"
+          class="inline-flex items-center gap-1.5 text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+          title="Cycle theme: System, Light, or Dark"
+        >
+          <span id="theme-icon" class="inline-flex items-center" aria-hidden="true">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <rect x="3" y="4" width="18" height="12" rx="1.5" />
+              <line x1="8" y1="20" x2="16" y2="20" stroke-linecap="round" />
+              <line x1="12" y1="16" x2="12" y2="20" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span id="theme-label">System</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Summary Stats -->
+    <section class="grid grid-cols-3 gap-3 mb-6">
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4">
+        <p class="text-[11px] sm:text-xs font-medium text-slate-500 uppercase tracking-wide">Active Watches</p>
+        <p id="stat-watches" class="text-2xl font-bold text-indigo-600 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4">
+        <p class="text-[11px] sm:text-xs font-medium text-slate-500 uppercase tracking-wide">Rooms Found</p>
+        <p id="stat-total" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4">
+        <p class="text-[11px] sm:text-xs font-medium text-slate-500 uppercase tracking-wide">Added Today</p>
+        <p id="stat-new" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+      </div>
+    </section>
+
+    <!-- Guided 4-Step Picker Card -->
+    <section id="discover-section" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 mb-6">
+      <!-- Smart Search (Location or Apartment) -->
+      <div class="relative mb-5">
+        <label for="global-search" class="sr-only">Search location or apartment name</label>
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" />
+          </svg>
+          <input
+            id="global-search"
+            type="text"
+            autocomplete="off"
+            placeholder="Search apartment name (e.g., RVR, MiMA, Osprey Cove)..."
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white pl-10 pr-20 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+          />
+          <button
+            id="clear-search-btn"
+            type="button"
+            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 hover:text-slate-700 px-2 py-1 rounded-md cursor-pointer"
+          >
+            Clear
+          </button>
+        </div>
+        <!-- Live Search Results Dropdown -->
+        <div id="search-results" class="hidden absolute left-0 right-0 mt-1.5 bg-white rounded-xl border border-slate-200 shadow-lg z-30 max-h-72 overflow-y-auto divide-y divide-slate-100"></div>
+      </div>
+
+      <!-- Step Indicator -->
+      <div class="flex items-center gap-1.5 sm:gap-2 mb-5 text-[11px] sm:text-xs font-semibold overflow-x-auto pb-1">
+        <span id="step-badge-1" class="px-2.5 py-1 rounded-full bg-indigo-600 text-white shrink-0">1. Location</span>
+        <span class="text-slate-300">&rarr;</span>
+        <span id="step-badge-2" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 shrink-0">2. Apartment</span>
+        <span class="text-slate-300">&rarr;</span>
+        <span id="step-badge-3" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 shrink-0">3. Bed / Bath</span>
+        <span class="text-slate-300">&rarr;</span>
+        <span id="step-badge-4" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 shrink-0">4. Layout Names</span>
+      </div>
+
+      <!-- STEP 1: State -> Auto-Download Cities -> Pick City -->
+      <div class="mb-5">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-2.5">
+          <h2 class="text-sm font-semibold text-slate-900">Step 1: Choose State &amp; City</h2>
+          <span id="state-cities-status" class="text-[11px] text-slate-500">Pick a state to download its cities</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3">
+          <div>
+            <label for="state-select" class="sr-only">State</label>
+            <select
+              id="state-select"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            ></select>
+          </div>
+          <div class="sm:col-span-2 relative">
+            <label for="city-search-input" class="sr-only">Search city in selected state</label>
+            <input
+              id="city-search-input"
+              type="text"
+              autocomplete="off"
+              placeholder="Search any city in this state..."
+              class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3.5 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <div id="city-search-results" class="hidden absolute left-0 right-0 mt-1 bg-white rounded-xl border border-slate-200 shadow-lg z-30 max-h-56 overflow-y-auto divide-y divide-slate-100"></div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <p class="text-[11px] font-medium text-slate-400">Saved / Featured Locations</p>
+          <div class="flex items-center gap-3">
+            <button
+              id="clear-custom-apts-btn"
+              type="button"
+              class="text-[11px] font-semibold text-amber-700 hover:text-amber-800 hover:underline cursor-pointer"
+            >
+              Clear custom
+            </button>
+            <button
+              id="clear-all-saved-btn"
+              type="button"
+              class="text-[11px] font-semibold text-rose-600 hover:text-rose-700 hover:underline cursor-pointer"
+            >
+              Clear all saved
+            </button>
+          </div>
+        </div>
+        <div id="location-pills" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- STEP 2: Apartment -->
+      <div class="mb-5 pt-5 border-t border-slate-100">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-2.5">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-900">Step 2: Choose an Apartment</h2>
+            <span id="apartment-hint" class="text-xs text-slate-500"></span>
+          </div>
+          <button
+            id="open-custom-modal-btn"
+            type="button"
+            class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg transition cursor-pointer"
+          >
+            + Add your own apartment
+          </button>
+        </div>
+        <div id="apartment-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        <div class="mt-3 flex items-center justify-between gap-2">
+          <button
+            id="load-more-apts-btn"
+            type="button"
+            class="px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold transition cursor-pointer"
+          >
+            + Load 5 more apartments
+          </button>
+          <span id="apt-limit-note" class="text-[11px] text-slate-400"></span>
+        </div>
+        <div class="mt-3 flex flex-col sm:flex-row sm:items-center gap-2 bg-slate-50 border border-dashed border-slate-300 rounded-xl p-3">
+          <input
+            id="outside-apt-input"
+            type="text"
+            placeholder="Not in this list? Type any apartment name outside the top 3..."
+            class="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+          <button
+            id="outside-apt-btn"
+            type="button"
+            class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer shrink-0"
+          >
+            Search
+          </button>
+        </div>
+
+        <!-- Searching... / Interrupt status bar -->
+        <div id="apt-search-status" class="hidden mt-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3.5 py-2.5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-4 h-4 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin shrink-0"></span>
+            <span id="apt-search-status-text" class="text-xs sm:text-sm font-medium text-indigo-900 truncate">Searching...</span>
+          </div>
+          <button
+            id="interrupt-search-btn"
+            type="button"
+            class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition cursor-pointer shrink-0"
+          >
+            Interrupt
+          </button>
+        </div>
+
+        <!-- Possible apartment matches returned from live search -->
+        <div id="outside-apt-results" class="hidden mt-2.5 rounded-xl border border-slate-200 bg-white divide-y divide-slate-100 overflow-hidden shadow-sm"></div>
+      </div>
+
+      <!-- STEP 3: Bed / Bath Configuration -->
+      <div id="bedbath-section" class="mb-5 pt-5 border-t border-slate-100">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-2.5">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-900">Step 3: Pick Bed / Bath</h2>
+            <p id="bedbath-hint" class="text-xs text-slate-500 mt-0.5"></p>
+          </div>
+          <a id="source-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-xs font-semibold text-emerald-700 hover:text-emerald-900 underline">
+            View official floor plans &nearr;
+          </a>
+        </div>
+        <div id="bedbath-pills" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- STEP 4: Building-Specific Layout Names -->
+      <div class="pt-5 border-t border-slate-100">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-900">Step 4: Pick Layout Name(s)</h2>
+            <p id="layout-hint" class="text-xs text-slate-500 mt-0.5"></p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="select-all-layouts-btn" type="button" class="text-xs font-medium text-indigo-600 hover:text-indigo-800 underline cursor-pointer">
+              Select all shown
+            </button>
+            <span id="selected-layout-count" class="text-xs font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 px-2.5 py-1 rounded-full hidden"></span>
+          </div>
+        </div>
+
+        <div id="layout-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+        <!-- Save Watch Action Bar -->
+        <div id="save-watch-bar" class="hidden mt-5 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <p id="save-watch-summary" class="text-xs sm:text-sm text-slate-700 font-medium"></p>
+          <button
+            id="save-watch-btn"
+            type="button"
+            class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-sm font-semibold transition cursor-pointer shadow-sm shrink-0"
+          >
+            Watch Selected Layouts
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Checking Frequency & Active Watches -->
+    <section id="watchlist-section" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 mb-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-100">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900">Watchlist &amp; Checking Frequency</h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Automatic background checks on live leasing sites need a backend server later. Use the test buttons to preview instant alerts.
+          </p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <label for="check-frequency" class="text-xs font-medium text-slate-600 whitespace-nowrap">Check every</label>
+          <select
+            id="check-frequency"
+            class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="5">5 min</option>
+            <option value="15" selected>15 min</option>
+            <option value="30">30 min</option>
+            <option value="60">1 hour</option>
+            <option value="daily">Daily (set times)</option>
+            <option value="weekly">Weekly (set days &amp; times)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Custom Daily / Weekly Schedule Builder -->
+      <div id="custom-schedule-panel" class="hidden py-4 border-b border-slate-100 space-y-3.5 bg-slate-50/70 -mx-5 sm:-mx-6 px-5 sm:px-6">
+        <!-- Days picker (only shown when Weekly is chosen) -->
+        <div id="weekly-days-row" class="hidden">
+          <p class="text-xs font-semibold text-slate-700 mb-2">Select days of the week</p>
+          <div id="weekly-days-pills" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Multiple times picker (shown for both Daily & Weekly) -->
+        <div>
+          <div class="flex items-center justify-between flex-wrap gap-2 mb-2">
+            <p id="schedule-times-label" class="text-xs font-semibold text-slate-700">Check times</p>
+            <span id="schedule-summary-pill" class="text-[11px] font-medium text-indigo-700 bg-indigo-50 border border-indigo-100 px-2.5 py-0.5 rounded-full"></span>
+          </div>
+          <div id="schedule-times-chips" class="flex flex-wrap gap-2 mb-2.5"></div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <input
+              id="new-schedule-time"
+              type="time"
+              value="09:00"
+              class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <button
+              id="add-schedule-time-btn"
+              type="button"
+              class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer shadow-sm"
+            >
+              + Add Time
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Notification & Budget Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3.5 border-b border-slate-100">
+        <div class="flex flex-wrap items-center gap-4">
+          <label class="inline-flex items-center gap-2 text-xs sm:text-sm text-slate-700 cursor-pointer select-none">
+            <input id="notify-toggle" type="checkbox" class="w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500" checked />
+            Notifications
+          </label>
+          <select
+            id="notify-mode-select"
+            aria-label="Notification mode"
+            class="rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="new_only">Notify when new room available</option>
+            <option value="every_check">Notify every time checked</option>
+          </select>
+          <div class="inline-flex items-center gap-1.5">
+            <label for="max-budget-input" class="text-xs font-medium text-slate-600 whitespace-nowrap">Max budget $</label>
+            <input
+              id="max-budget-input"
+              type="number"
+              min="0"
+              step="50"
+              placeholder="Any"
+              class="w-24 rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <button id="clear-budget-btn" type="button" class="hidden text-xs text-slate-400 hover:text-rose-500 cursor-pointer" aria-label="Clear max budget">&times;</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="last-checked-label" class="text-xs text-slate-400">Not checked yet</span>
+          <button
+            id="enable-push-btn"
+            type="button"
+            class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition cursor-pointer"
+          >
+            Enable Push
+          </button>
+          <button
+            id="check-now-btn"
+            type="button"
+            class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition cursor-pointer"
+          >
+            Check Now
+          </button>
+          <button
+            id="simulate-release-btn"
+            type="button"
+            class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition cursor-pointer"
+          >
+            Simulate Room Release
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Watches List -->
+      <div id="watchlist-container" class="pt-4 space-y-2.5"></div>
+
+      <!-- One-Tap Save Plan to GitHub (Auto-updates watchlist.json & room_checker.yml) -->
+      <div class="mt-5 pt-4 border-t border-slate-200">
+        <div class="flex items-start justify-between flex-wrap gap-2 mb-3">
+          <div>
+            <h3 class="text-xs sm:text-sm font-semibold text-slate-900">Sync Plan to GitHub (Auto-Update List &amp; Timing)</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5">Tap <strong>Save Plan</strong> to automatically update <code class="px-1 py-0.5 rounded bg-slate-100 text-slate-700">watchlist.json</code> and <code class="px-1 py-0.5 rounded bg-slate-100 text-slate-700">.github/workflows/room_checker.yml</code>.</p>
+          </div>
+          <span id="save-plan-cron-preview" class="text-[11px] font-mono px-2 py-1 rounded-lg bg-slate-100 text-slate-600 border border-slate-200"></span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label for="gh-repo-input" class="block text-[11px] font-medium text-slate-600 mb-1">GitHub Repo</label>
+            <input
+              id="gh-repo-input"
+              type="text"
+              autocomplete="off"
+              placeholder="niupoyao-gg/Roomdrop"
+              class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="gh-token-input" class="block text-[11px] font-medium text-slate-600 mb-1">GitHub Personal Access Token <span class="text-slate-400 font-normal">(stored only on this device)</span></label>
+            <div class="flex gap-2">
+              <input
+                id="gh-token-input"
+                type="password"
+                autocomplete="off"
+                placeholder="github_pat_..."
+                class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+              <button
+                id="save-plan-btn"
+                type="button"
+                class="shrink-0 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-semibold transition cursor-pointer"
+              >
+                Save Plan
+              </button>
+            </div>
+          </div>
+        </div>
+        <p id="save-plan-status" class="text-[11px] text-slate-500 mt-2"></p>
+        <details class="mt-2">
+          <summary class="text-[11px] font-medium text-indigo-600 hover:text-indigo-800 cursor-pointer">How to create a GitHub token (one-time setup)</summary>
+          <p class="text-[11px] text-slate-500 mt-1 leading-relaxed">
+            On GitHub, open <strong>Settings &rarr; Developer settings &rarr; Personal access tokens &rarr; Fine-grained tokens &rarr; Generate new token</strong>. Select only your <strong>Roomdrop</strong> repository, set Repository permissions <strong>Contents: Read and write</strong> and <strong>Workflows: Read and write</strong>, then paste the token above.
+          </p>
+        </details>
+      </div>
+    </section>
+
+    <!-- Alerts & Released Rooms Feed -->
+    <section id="releases-section" class="mb-6">
+      <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900">Alerts &amp; Released Rooms</h2>
+          <span id="filter-caption" class="text-xs text-slate-500">Showing all room types</span>
+        </div>
+        <button
+          id="toggle-manual-form-btn"
+          type="button"
+          class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg transition cursor-pointer"
+        >
+          + Log room manually
+        </button>
+      </div>
+
+      <!-- Collapsible Manual Add Form -->
+      <form id="room-form" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 mb-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="sm:col-span-2">
+          <label for="apartment-name" class="block text-xs font-medium text-slate-700 mb-1">Apartment / Building</label>
+          <input
+            id="apartment-name"
+            type="text"
+            required
+            placeholder="e.g., RVR"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+        <div>
+          <label for="room-type" class="block text-xs font-medium text-slate-700 mb-1">Bed / Bath Type</label>
+          <select
+            id="room-type"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="Studio">Studio</option>
+            <option value="1BR">1BR</option>
+            <option value="2BR" selected>2BR</option>
+            <option value="3BR">3BR</option>
+            <option value="Ensuite">Ensuite</option>
+          </select>
+        </div>
+        <div>
+          <label for="room-price" class="block text-xs font-medium text-slate-700 mb-1">Monthly Rent ($)</label>
+          <input
+            id="room-price"
+            type="number"
+            min="0"
+            step="1"
+            required
+            placeholder="e.g., 3745"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+        <div class="sm:col-span-2">
+          <label for="room-note" class="block text-xs font-medium text-slate-700 mb-1">Layout Name / Unit # Note <span class="text-slate-400 font-normal">(optional)</span></label>
+          <input
+            id="room-note"
+            type="text"
+            placeholder="e.g., Residence A2 · Unit 10B"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+        <div class="sm:col-span-2 flex items-center gap-2 pt-1">
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition cursor-pointer"
+          >
+            Add Released Room
+          </button>
+          <button
+            id="cancel-manual-form-btn"
+            type="button"
+            class="px-3 py-2 rounded-xl text-slate-600 hover:bg-slate-100 text-xs sm:text-sm font-medium transition cursor-pointer"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+
+      <!-- Filter Chips -->
+      <div id="filter-chips" class="flex flex-wrap gap-2 mb-3.5"></div>
+
+      <!-- List -->
+      <div id="room-list" class="space-y-3" aria-live="polite"></div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="mt-8 text-center">
+      <p class="text-xs text-slate-400">
+        Your watchlist, check frequency, and rooms save automatically in this browser.
+        <button id="clear-all-btn" type="button" class="underline hover:text-slate-600 cursor-pointer ml-1">Reset demo data</button>
+      </p>
+    </footer>
+  </div>
+
+  <!-- Add Custom Location / Apartment Modal -->
+  <div id="custom-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md p-5 sm:p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-slate-900">Add a Custom Apartment &amp; Layout</h3>
+        <button id="close-custom-modal-btn" type="button" aria-label="Close dialog" class="text-slate-400 hover:text-slate-700 text-xl leading-none px-1 cursor-pointer">&times;</button>
+      </div>
+      <form id="custom-apt-form" class="space-y-3">
+        <div>
+          <label for="custom-location" class="block text-xs font-medium text-slate-700 mb-1">Location (City, State)</label>
+          <input id="custom-location" type="text" required placeholder="e.g., Secaucus, NJ" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="custom-apt-name" class="block text-xs font-medium text-slate-700 mb-1">Apartment Name</label>
+          <input id="custom-apt-name" type="text" required placeholder="e.g., Xchange at Secaucus Junction" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="custom-layout-name" class="block text-xs font-medium text-slate-700 mb-1">Building's Layout Name</label>
+          <input id="custom-layout-name" type="text" required placeholder="e.g., Residence D2 or The Madison" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label for="custom-type" class="block text-xs font-medium text-slate-700 mb-1">Beds</label>
+            <select id="custom-type" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Studio">Studio</option>
+              <option value="1BR">1 Bed</option>
+              <option value="2BR" selected>2 Beds</option>
+              <option value="3BR">3 Beds</option>
+              <option value="Ensuite">Ensuite</option>
+            </select>
+          </div>
+          <div>
+            <label for="custom-baths" class="block text-xs font-medium text-slate-700 mb-1">Baths</label>
+            <select id="custom-baths" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="1 Bath">1 Bath</option>
+              <option value="1.5 Bath">1.5 Baths</option>
+              <option value="2 Baths" selected>2 Baths</option>
+              <option value="2.5 Baths">2.5 Baths</option>
+              <option value="3 Baths">3 Baths</option>
+            </select>
+          </div>
+          <div>
+            <label for="custom-sqft" class="block text-xs font-medium text-slate-700 mb-1">Sq Ft</label>
+            <input id="custom-sqft" type="number" min="100" value="1200" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div>
+          <label for="custom-source-url" class="block text-xs font-medium text-slate-700 mb-1">Listing / Floor-Plan URL <span class="text-slate-400 font-normal">(optional)</span></label>
+          <input id="custom-source-url" type="url" placeholder="https://example.com/floorplans" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="custom-price-min" class="block text-xs font-medium text-slate-700 mb-1">Min Rent ($)</label>
+            <input id="custom-price-min" type="number" min="0" required value="3200" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="custom-price-max" class="block text-xs font-medium text-slate-700 mb-1">Max Rent ($)</label>
+            <input id="custom-price-max" type="number" min="0" required value="3600" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button id="cancel-custom-modal-btn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
+          <button id="save-and-github-btn" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm cursor-pointer">Save &amp; Send to GitHub</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm cursor-pointer">Save Locally</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Mobile App Bottom Navigation Bar (Flat Design) -->
+  <nav aria-label="App navigation" class="fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200">
+    <div class="max-w-4xl mx-auto grid grid-cols-4 h-16">
+      <button type="button" data-nav-target="discover-section" class="flex flex-col items-center justify-center gap-1 text-indigo-600 font-semibold text-[11px] border-t-2 border-indigo-600 cursor-pointer transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" />
+        </svg>
+        <span>Discover</span>
+      </button>
+      <button type="button" data-nav-target="watchlist-section" class="flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-indigo-600 font-medium text-[11px] border-t-2 border-transparent cursor-pointer transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+        </svg>
+        <span>Watchlist</span>
+      </button>
+      <button type="button" data-nav-target="releases-section" class="flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-indigo-600 font-medium text-[11px] border-t-2 border-transparent cursor-pointer transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V4a2 2 0 10-4 0v1.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+        </svg>
+        <span>Alerts</span>
+      </button>
+      <button type="button" id="nav-mobile-setup-btn" class="flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-indigo-600 font-medium text-[11px] border-t-2 border-transparent cursor-pointer transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5h3M12 18.75h.008v.008H12v-.008zM6.75 3h10.5A1.75 1.75 0 0119 4.75v14.5A1.75 1.75 0 0117.25 21H6.75A1.75 1.75 0 015 19.25V4.75A1.75 1.75 0 016.75 3z" />
+        </svg>
+        <span>Push Setup</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Mobile Install & Real Push Setup Modal -->
+  <div id="mobile-setup-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md max-h-[88vh] overflow-y-auto p-5 sm:p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-slate-900">Install App &amp; Phone Push Alerts</h3>
+        <button id="close-mobile-setup-btn" type="button" aria-label="Close dialog" class="text-slate-400 hover:text-slate-700 text-xl leading-none px-1 cursor-pointer">&times;</button>
+      </div>
+
+      <div class="space-y-4 text-xs sm:text-sm text-slate-600">
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+          <p class="font-bold text-slate-900 mb-1">1. Install RoomDrop on your phone (free)</p>
+          <ul class="space-y-1 text-xs text-slate-600 list-disc pl-4">
+            <li><strong>iPhone (Safari):</strong> Tap <strong>Share</strong> &rarr; <strong>Add to Home Screen</strong>.</li>
+            <li><strong>Android (Chrome):</strong> Tap <strong>&#8942; Menu</strong> &rarr; <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
+          </ul>
+        </div>
+
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2">
+          <p class="font-bold text-slate-900">2. In-browser push notifications</p>
+          <p id="push-status-text" class="text-xs text-slate-500">Status: Checking browser support...</p>
+          <button id="modal-enable-push-btn" type="button" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer transition">
+            Turn On Browser Push Alerts
+          </button>
+        </div>
+
+        <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 space-y-2">
+          <p class="font-bold text-slate-900">3. Real background push (even when closed)</p>
+          <p class="text-xs text-slate-600">
+            Web pages can't check apartment sites while your phone is locked. For free real-time phone push alerts, download the free <strong>ntfy</strong> app (iOS/Android), subscribe to a private topic name below, and have a scheduled script POST to it whenever a new room drops:
+          </p>
+          <div class="flex items-center gap-2">
+            <input id="ntfy-topic-input" type="text" placeholder="my-roomdrop-alerts-123" class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono" />
+            <button id="copy-ntfy-btn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer shrink-0">
+              Copy Command
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500">We can generate the exact free GitHub Actions checker script for RVR next!</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 hidden z-50">
+    <div id="toast-inner" class="toast-enter bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg"></div>
+  </div>
+
+  <script>
+    // -----------------------------------------
+    // 1. Apartment Catalog (Real RVR Secaucus floor-plan names + demo cities)
+    // -----------------------------------------
+    const STORAGE_KEY = 'roomdrop_v10_data';
+    const ROOM_TYPES = ['All', 'Studio', '1BR', '2BR', '3BR', 'Ensuite'];
+
+    const CATALOG = [
+      {
+        location: 'Secaucus, NJ',
+        apartments: [
+          {
+            id: 'apt-rvr-secaucus',
+            name: 'RVR',
+            area: '5000 Brianna Lane, Secaucus, NJ',
+            isRealData: true,
+            sourceUrl: 'https://map.liveatrvr.com/floorplans',
+            layouts: [
+              // Real 2 Beds / 2 Baths floor plan names from map.liveatrvr.com/floorplans
+              { id: 'rvr-a1', type: '2BR', bedBath: '2 Beds / 2 Baths', name: 'Residence A1', sqft: 1280, priceMin: 3645, priceMax: 4045, blueprint: '2br' },
+              { id: 'rvr-a1b', type: '2BR', bedBath: '2 Beds / 2 Baths', name: 'Residence A1B', sqft: 1250, priceMin: 3645, priceMax: 4045, blueprint: '2br' },
+              { id: 'rvr-a2', type: '2BR', bedBath: '2 Beds / 2 Baths', name: 'Residence A2', sqft: 1280, priceMin: 3395, priceMax: 3995, blueprint: '2br' },
+              { id: 'rvr-a3', type: '2BR', bedBath: '2 Beds / 2 Baths', name: 'Residence A3', sqft: 1370, priceMin: 3370, priceMax: 3870, blueprint: '2br' },
+              { id: 'rvr-a4', type: '2BR', bedBath: '2 Beds / 2 Baths', name: 'Residence A4', sqft: 1450, priceMin: 3480, priceMax: 4035, blueprint: '2br' },
+              { id: 'rvr-b', type: '2BR', bedBath: '2 Beds / 2 Baths', name: 'Residence B', sqft: 1820, priceMin: 4855, priceMax: 5355, blueprint: '2br' },
+              { id: 'rvr-c', type: '2BR', bedBath: '2 Beds / 2 Baths', name: 'Residence C', sqft: 1760, priceMin: 4995, priceMax: 5395, blueprint: '2br' },
+              { id: 'rvr-e', type: '2BR', bedBath: '2 Beds / 2 Baths', name: 'Residence E', sqft: 1350, priceMin: 4670, priceMax: 4670, blueprint: '2br' },
+              { id: 'rvr-e1', type: '2BR', bedBath: '2 Beds / 2 Baths', name: 'Residence E1', sqft: 1400, priceMin: 4670, priceMax: 4770, blueprint: '2br' },
+              { id: 'rvr-g1', type: '2BR', bedBath: '2 Beds / 2 Baths', name: 'Residence G1', sqft: 1160, priceMin: 4245, priceMax: 4245, blueprint: '2br' },
+              { id: 'rvr-g1a', type: '2BR', bedBath: '2 Beds / 2 Baths', name: 'Residence G1A', sqft: 1190, priceMin: 3895, priceMax: 4345, blueprint: '2br' },
+              { id: 'rvr-g2', type: '2BR', bedBath: '2 Beds / 2 Baths', name: 'Residence G2', sqft: 1180, priceMin: 3995, priceMax: 3995, blueprint: '2br' },
+              { id: 'rvr-g2a', type: '2BR', bedBath: '2 Beds / 2 Baths', name: 'Residence G2A', sqft: 1215, priceMin: 4240, priceMax: 4340, blueprint: '2br' },
+              { id: 'rvr-h', type: '2BR', bedBath: '2 Beds / 2 Baths', name: 'Residence H', sqft: 1720, priceMin: 4695, priceMax: 4945, blueprint: '2br' },
+              { id: 'rvr-j', type: '2BR', bedBath: '2 Beds / 2 Baths', name: 'Residence J', sqft: 1740, priceMin: 4945, priceMax: 5445, blueprint: '2br' },
+              { id: 'rvr-k', type: '2BR', bedBath: '2 Beds / 2 Baths', name: 'Residence K', sqft: 1360, priceMin: 3820, priceMax: 4595, blueprint: '2br' },
+              { id: 'rvr-l1', type: '2BR', bedBath: '2 Beds / 2 Baths', name: 'Residence L1', sqft: 1750, priceMin: 4860, priceMax: 5160, blueprint: '2br' },
+              { id: 'rvr-l2', type: '2BR', bedBath: '2 Beds / 2 Baths', name: 'Residence L2', sqft: 1455, priceMin: 4245, priceMax: 4495, blueprint: '2br' },
+              // Real 2 Beds / 3 Baths floor plan names from map.liveatrvr.com/floorplans
+              { id: 'rvr-t1', type: '2BR', bedBath: '2 Beds / 3 Baths', name: 'Residence T1', sqft: 2940, priceMin: 8795, priceMax: 8895, blueprint: '3br' },
+              { id: 'rvr-t2', type: '2BR', bedBath: '2 Beds / 3 Baths', name: 'Residence T2', sqft: 2410, priceMin: 8595, priceMax: 9995, blueprint: '3br' }
+            ]
+          },
+          {
+            id: 'apt-sec-xchange',
+            name: 'Xchange at Secaucus Junction',
+            area: '4000 Riverside Station Blvd',
+            isRealData: true,
+            sourceUrl: 'https://www.apartments.com/secaucus-nj/',
+            layouts: [
+              { id: 'xc-1', type: '1BR', bedBath: '1 Bed / 1 Bath', name: '1BR Listing (check site)', sqft: 750, priceMin: 2640, priceMax: 3265, blueprint: '1br' },
+              { id: 'xc-2', type: '2BR', bedBath: '2 Beds / 2 Baths', name: '2BR Listing (check site)', sqft: 1100, priceMin: 3490, priceMax: 3490, blueprint: '2br' }
+            ]
+          },
+          {
+            id: 'apt-sec-osprey',
+            name: 'Osprey Cove Apartments',
+            area: '45 Meadowlands Pkwy',
+            isRealData: true,
+            sourceUrl: 'https://www.zillow.com/secaucus-nj/apartments/',
+            layouts: [
+              { id: 'oc-s', type: 'Studio', bedBath: 'Studio / 1 Bath', name: 'Studio (check site)', sqft: 550, priceMin: 2427, priceMax: 2427, blueprint: 'studio' },
+              { id: 'oc-1', type: '1BR', bedBath: '1 Bed / 1 Bath', name: '1BR (check site)', sqft: 740, priceMin: 2581, priceMax: 2581, blueprint: '1br' },
+              { id: 'oc-2', type: '2BR', bedBath: '2 Beds / 2 Baths', name: '2BR (check site)', sqft: 1080, priceMin: 3361, priceMax: 3781, blueprint: '2br' }
+            ]
+          },
+          {
+            id: 'apt-sec-harper',
+            name: 'The Harper at Harmon Meadow',
+            area: '100 Park Plaza Dr',
+            isRealData: true,
+            sourceUrl: 'https://www.zillow.com/secaucus-nj/apartments/',
+            layouts: [
+              { id: 'hh-1', type: '1BR', bedBath: '1 Bed / 1 Bath', name: '1BR (check site)', sqft: 774, priceMin: 2823, priceMax: 2858, blueprint: '1br' },
+              { id: 'hh-2', type: '2BR', bedBath: '2 Beds / 2 Baths', name: '2BR (check site)', sqft: 1150, priceMin: 3326, priceMax: 4423, blueprint: '2br' }
+            ]
+          },
+          {
+            id: 'apt-sec-waverton',
+            name: 'The Waverton',
+            area: '1631 Paterson Plank Rd',
+            isRealData: true,
+            sourceUrl: 'https://www.apartmentratings.com/nj/secaucus/',
+            layouts: [
+              { id: 'wv-2', type: '2BR', bedBath: '2 Beds / 2 Baths', name: 'Wtn-420', sqft: 1350, priceMin: 5025, priceMax: 5025, blueprint: '2br' }
+            ]
+          },
+          {
+            id: 'apt-sec-harmon',
+            name: 'Harmon Cove Towers',
+            area: '98–240 Harmon Cove Tower',
+            isRealData: true,
+            sourceUrl: 'https://www.trulia.com/for_rent/Secaucus,NJ/',
+            layouts: [
+              { id: 'hc-1', type: '1BR', bedBath: '1 Bed / 1 Bath', name: '1BR Tower Unit', sqft: 703, priceMin: 2000, priceMax: 2500, blueprint: '1br' },
+              { id: 'hc-2', type: '2BR', bedBath: '2 Beds / 2 Baths', name: '2BR Tower Unit', sqft: 1085, priceMin: 3400, priceMax: 3400, blueprint: '2br' }
+            ]
+          },
+          {
+            id: 'apt-sec-schopmann',
+            name: 'Schopmann Apartments',
+            area: '952 Schopmann Dr',
+            isRealData: true,
+            sourceUrl: 'https://www.zillow.com/secaucus-nj/apartments/',
+            layouts: [
+              { id: 'sc-2', type: '2BR', bedBath: '2 Beds / 1 Bath', name: '2BR Garden (#958-C)', sqft: 906, priceMin: 2375, priceMax: 2375, blueprint: '2br' }
+            ]
+          },
+          {
+            id: 'apt-sec-380front',
+            name: '380 Front St',
+            area: '380 Front Street',
+            isRealData: true,
+            sourceUrl: 'https://www.apartmentlist.com/nj/secaucus',
+            layouts: [
+              { id: 'fr-1', type: '1BR', bedBath: '1 Bed / 1 Bath', name: '1BR Unit 8', sqft: 700, priceMin: 2395, priceMax: 2395, blueprint: '1br' }
+            ]
+          },
+          {
+            id: 'apt-sec-1030koelle',
+            name: '1030 Koelle Blvd',
+            area: '1030 Koelle Boulevard',
+            isRealData: true,
+            sourceUrl: 'https://www.apartmentlist.com/nj/secaucus',
+            layouts: [
+              { id: 'kb-1', type: '1BR', bedBath: '1 Bed / 1 Bath', name: '1BR Unit 1', sqft: 720, priceMin: 1950, priceMax: 1950, blueprint: '1br' }
+            ]
+          },
+          {
+            id: 'apt-sec-290front',
+            name: '290 Front St',
+            area: '290 Front Street',
+            isRealData: true,
+            sourceUrl: 'https://www.apartmentlist.com/nj/secaucus',
+            layouts: [
+              { id: 'f2-2', type: '2BR', bedBath: '2 Beds / 1 Bath', name: '2BR (2nd Fl)', sqft: 900, priceMin: 2375, priceMax: 2375, blueprint: '2br' }
+            ]
+          }
+        ]
+      },
+      {
+        location: 'New York, NY',
+        apartments: [
+          {
+            id: 'apt-nyc-mima',
+            name: 'MiMA',
+            area: '450 West 42nd Street · Hudson Yards',
+            isRealData: true,
+            sourceUrl: 'https://www.relatedrentals.com/apartment-rentals/new-york-city',
+            layouts: [
+              { id: 'nyc-mima-s', type: 'Studio', bedBath: 'Studio / 1 Bath', name: 'Studio (check site)', sqft: 500, priceMin: 3800, priceMax: 4400, blueprint: 'studio' },
+              { id: 'nyc-mima-1', type: '1BR', bedBath: '1 Bed / 1 Bath', name: '1BR (check site)', sqft: 700, priceMin: 4600, priceMax: 5400, blueprint: '1br' },
+              { id: 'nyc-mima-2', type: '2BR', bedBath: '2 Beds / 2 Baths', name: '2BR (check site)', sqft: 1050, priceMin: 6800, priceMax: 7900, blueprint: '2br' }
+            ]
+          },
+          {
+            id: 'apt-nyc-caledonia',
+            name: 'The Caledonia',
+            area: '450 West 17th Street · West Chelsea',
+            isRealData: true,
+            sourceUrl: 'https://www.relatedrentals.com/apartment-rentals/new-york-city',
+            layouts: [
+              { id: 'nyc-cal-1', type: '1BR', bedBath: '1 Bed / 1 Bath', name: '1BR (check site)', sqft: 710, priceMin: 4900, priceMax: 5800, blueprint: '1br' },
+              { id: 'nyc-cal-2', type: '2BR', bedBath: '2 Beds / 2 Baths', name: '2BR (check site)', sqft: 1080, priceMin: 7200, priceMax: 8500, blueprint: '2br' }
+            ]
+          },
+          {
+            id: 'apt-nyc-tate',
+            name: 'The Tate',
+            area: '535 West 23rd Street · West Chelsea',
+            isRealData: true,
+            sourceUrl: 'https://www.relatedrentals.com/apartment-rentals/new-york-city',
+            layouts: [
+              { id: 'nyc-tate-1', type: '1BR', bedBath: '1 Bed / 1 Bath', name: '1BR (check site)', sqft: 680, priceMin: 4500, priceMax: 5300, blueprint: '1br' },
+              { id: 'nyc-tate-2', type: '2BR', bedBath: '2 Beds / 2 Baths', name: '2BR (check site)', sqft: 1020, priceMin: 6900, priceMax: 7900, blueprint: '2br' }
+            ]
+          },
+          {
+            id: 'apt-nyc-westminster',
+            name: 'The Westminster',
+            area: '180 West 20th Street · Chelsea',
+            isRealData: true,
+            sourceUrl: 'https://www.relatedrentals.com/apartment-rentals/new-york-city',
+            layouts: [
+              { id: 'nyc-wm-1', type: '1BR', bedBath: '1 Bed / 1 Bath', name: '1BR (check site)', sqft: 700, priceMin: 4700, priceMax: 5600, blueprint: '1br' }
+            ]
+          },
+          {
+            id: 'apt-nyc-westport',
+            name: 'The Westport',
+            area: '500 West 56th Street · Midtown West',
+            isRealData: true,
+            sourceUrl: 'https://www.relatedrentals.com/apartment-rentals/new-york-city',
+            layouts: [
+              { id: 'nyc-wp-s', type: 'Studio', bedBath: 'Studio / 1 Bath', name: 'Studio (check site)', sqft: 490, priceMin: 3500, priceMax: 4100, blueprint: 'studio' },
+              { id: 'nyc-wp-1', type: '1BR', bedBath: '1 Bed / 1 Bath', name: '1BR (check site)', sqft: 690, priceMin: 4300, priceMax: 5100, blueprint: '1br' }
+            ]
+          },
+          {
+            id: 'apt-nyc-riverwalk-c',
+            name: 'Riverwalk Crossing',
+            area: '405 Main Street · Roosevelt Island',
+            isRealData: true,
+            sourceUrl: 'https://www.relatedrentals.com/apartment-rentals/new-york-city',
+            layouts: [
+              { id: 'nyc-rwc-1', type: '1BR', bedBath: '1 Bed / 1 Bath', name: '1BR (check site)', sqft: 700, priceMin: 3600, priceMax: 4200, blueprint: '1br' },
+              { id: 'nyc-rwc-2', type: '2BR', bedBath: '2 Beds / 2 Baths', name: '2BR (check site)', sqft: 1050, priceMin: 5200, priceMax: 6100, blueprint: '2br' }
+            ]
+          },
+          {
+            id: 'apt-nyc-riverwalk-p',
+            name: 'Riverwalk Point',
+            area: '480 Main Street · Roosevelt Island',
+            isRealData: true,
+            sourceUrl: 'https://www.relatedrentals.com/apartment-rentals/new-york-city',
+            layouts: [
+              { id: 'nyc-rwp-1', type: '1BR', bedBath: '1 Bed / 1 Bath', name: '1BR (check site)', sqft: 695, priceMin: 3500, priceMax: 4100, blueprint: '1br' }
+            ]
+          },
+          {
+            id: 'apt-nyc-kipsbay',
+            name: 'Kips Bay Court',
+            area: '490 2nd Avenue · Kips Bay',
+            isRealData: true,
+            sourceUrl: 'https://www.transparentcity.co/blog/list-of-apartment-complexes-in-nyc',
+            layouts: [
+              { id: 'nyc-kbc-s', type: 'Studio', bedBath: 'Studio / 1 Bath', name: 'Studio (from guide)', sqft: 480, priceMin: 3100, priceMax: 3100, blueprint: 'studio' },
+              { id: 'nyc-kbc-1', type: '1BR', bedBath: '1 Bed / 1 Bath', name: '1BR (from guide)', sqft: 650, priceMin: 3700, priceMax: 3700, blueprint: '1br' },
+              { id: 'nyc-kbc-2', type: '2BR', bedBath: '2 Beds / 2 Baths', name: '2BR (from guide)', sqft: 950, priceMin: 4600, priceMax: 4600, blueprint: '2br' },
+              { id: 'nyc-kbc-3', type: '3BR', bedBath: '3 Beds / 2 Baths', name: '3BR (from guide)', sqft: 1200, priceMin: 6200, priceMax: 6200, blueprint: '3br' }
+            ]
+          },
+          {
+            id: 'apt-nyc-waterside',
+            name: 'Waterside Plaza',
+            area: '25 Waterside Plaza · Kips Bay',
+            isRealData: true,
+            sourceUrl: 'https://www.transparentcity.co/blog/list-of-apartment-complexes-in-nyc',
+            layouts: [
+              { id: 'nyc-ws-s', type: 'Studio', bedBath: 'Studio / 1 Bath', name: 'Studio (from guide)', sqft: 470, priceMin: 2500, priceMax: 2500, blueprint: 'studio' },
+              { id: 'nyc-ws-1', type: '1BR', bedBath: '1 Bed / 1 Bath', name: '1BR (from guide)', sqft: 640, priceMin: 3200, priceMax: 3200, blueprint: '1br' },
+              { id: 'nyc-ws-2', type: '2BR', bedBath: '2 Beds / 2 Baths', name: '2BR (from guide)', sqft: 920, priceMin: 4800, priceMax: 4800, blueprint: '2br' },
+              { id: 'nyc-ws-3', type: '3BR', bedBath: '3 Beds / 2 Baths', name: '3BR (from guide)', sqft: 1180, priceMin: 7000, priceMax: 7000, blueprint: '3br' }
+            ]
+          },
+          {
+            id: 'apt-nyc-70pine',
+            name: '70 Pine Street',
+            area: '70 Pine Street · Financial District',
+            isRealData: true,
+            sourceUrl: 'https://streeteasy.com/buildings/downtown',
+            layouts: [
+              { id: 'nyc-70p-s', type: 'Studio', bedBath: 'Studio / 1 Bath', name: 'Studio (check site)', sqft: 510, priceMin: 3600, priceMax: 4300, blueprint: 'studio' },
+              { id: 'nyc-70p-1', type: '1BR', bedBath: '1 Bed / 1 Bath', name: '1BR (check site)', sqft: 720, priceMin: 4600, priceMax: 5500, blueprint: '1br' }
+            ]
+          }
+        ]
+      },
+      {
+        location: 'Linden, NJ',
+        apartments: [
+          {
+            id: 'apt-linden-1',
+            name: 'Woodbine Commons (Demo)',
+            area: 'Near Linden Train Station',
+            isRealData: false,
+            layouts: [
+              { id: 'lay-l1-s', type: 'Studio', bedBath: 'Studio / 1 Bath', name: 'Plan S1 · Open Loft', sqft: 495, priceMin: 1620, priceMax: 1750, blueprint: 'studio' },
+              { id: 'lay-l1-1a', type: '1BR', bedBath: '1 Bed / 1 Bath', name: 'Plan A1 · Courtyard', sqft: 685, priceMin: 1890, priceMax: 2010, blueprint: '1br' },
+              { id: 'lay-l1-1b', type: '1BR', bedBath: '1 Bed / 1 Bath', name: 'Plan A2 · Balcony', sqft: 710, priceMin: 1940, priceMax: 2090, blueprint: '1br' },
+              { id: 'lay-l1-2', type: '2BR', bedBath: '2 Beds / 2 Baths', name: 'Plan B1 · Split Corner', sqft: 1040, priceMin: 2490, priceMax: 2680, blueprint: '2br' }
+            ]
+          },
+          {
+            id: 'apt-linden-2',
+            name: 'Maple Court Suites (Demo)',
+            area: 'East Linden',
+            isRealData: false,
+            layouts: [
+              { id: 'lay-l3-s', type: 'Studio', bedBath: 'Studio / 1 Bath', name: 'Alcove A', sqft: 460, priceMin: 1550, priceMax: 1680, blueprint: 'studio' },
+              { id: 'lay-l3-e', type: 'Ensuite', bedBath: 'Private Room / 1 Bath', name: 'Ensuite Suite E1', sqft: 310, priceMin: 1180, priceMax: 1290, blueprint: 'ensuite' }
+            ]
+          }
+        ]
+      },
+      {
+        location: 'Jersey City, NJ',
+        apartments: [
+          {
+            id: 'apt-jc-1',
+            name: 'Harborline Lofts (Demo)',
+            area: 'Waterfront / Exchange Place',
+            isRealData: false,
+            layouts: [
+              { id: 'lay-j1-s', type: 'Studio', bedBath: 'Studio / 1 Bath', name: 'Bay Studio', sqft: 540, priceMin: 2450, priceMax: 2690, blueprint: 'studio' },
+              { id: 'lay-j1-1a', type: '1BR', bedBath: '1 Bed / 1 Bath', name: 'Hudson 1A', sqft: 760, priceMin: 2940, priceMax: 3180, blueprint: '1br' },
+              { id: 'lay-j1-1b', type: '1BR', bedBath: '1 Bed / 1 Bath', name: 'River Den 1B', sqft: 810, priceMin: 3050, priceMax: 3290, blueprint: '1br' },
+              { id: 'lay-j1-2', type: '2BR', bedBath: '2 Beds / 2 Baths', name: 'Liberty Corner 2A', sqft: 1150, priceMin: 3950, priceMax: 4300, blueprint: '2br' }
+            ]
+          }
+        ]
+      },
+      {
+        location: 'Hoboken, NJ',
+        apartments: [
+          {
+            id: 'apt-hob-1',
+            name: 'Pierview Residences (Demo)',
+            area: 'Uptown Waterfront',
+            isRealData: false,
+            layouts: [
+              { id: 'lay-h2-s', type: 'Studio', bedBath: 'Studio / 1 Bath', name: 'Pier Studio', sqft: 515, priceMin: 2590, priceMax: 2790, blueprint: 'studio' },
+              { id: 'lay-h2-1', type: '1BR', bedBath: '1 Bed / 1 Bath', name: 'Uptown Flex', sqft: 810, priceMin: 3290, priceMax: 3560, blueprint: '1br' },
+              { id: 'lay-h2-3', type: '3BR', bedBath: '3 Beds / 2.5 Baths', name: 'Penthouse 3C', sqft: 1420, priceMin: 5300, priceMax: 5800, blueprint: '3br' }
+            ]
+          }
+        ]
+      }
+    ];
+
+    const BADGE_STYLES = {
+      'Studio': 'bg-sky-50 text-sky-700 border-sky-200',
+      '1BR': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+      '2BR': 'bg-violet-50 text-violet-700 border-violet-200',
+      '3BR': 'bg-amber-50 text-amber-800 border-amber-200',
+      'Ensuite': 'bg-rose-50 text-rose-700 border-rose-200'
+    };
+
+    const DAYS_OF_WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const FREQUENCY_LABELS = {
+      '5': 'Every 5 min',
+      '15': 'Every 15 min',
+      '30': 'Every 30 min',
+      '60': 'Every hour',
+      'daily': 'Daily',
+      'weekly': 'Weekly'
+    };
+
+    // -----------------------------------------
+    // 2. Mini SVG Floor-Plan Layouts
+    // -----------------------------------------
+    function renderBlueprintSvg(kind) {
+      const box = 'class="blueprint-bg" fill="#f8fafc" stroke="#6366f1" stroke-width="1.5"';
+      const wall = 'stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="2 2"';
+      const lbl = 'fill="#475569" font-size="7.5" font-family="Inter, sans-serif" font-weight="600" text-anchor="middle"';
+
+      if (kind === 'studio') {
+        return `
+          <svg viewBox="0 0 110 70" class="w-full h-full" aria-hidden="true">
+            <rect x="6" y="6" width="98" height="58" rx="4" ${box}/>
+            <line x1="68" y1="6" x2="68" y2="38" ${wall}/>
+            <line x1="68" y1="38" x2="104" y2="38" ${wall}/>
+            <rect x="12" y="12" width="26" height="16" rx="2" fill="#e0e7ff" stroke="#818cf8" stroke-width="1"/>
+            <text x="25" y="23" font-size="6.5" fill="#4338ca" font-family="Inter, sans-serif" font-weight="600" text-anchor="middle">BED</text>
+            <text x="38" y="48" ${lbl}>LIVING / KITCH</text>
+            <text x="86" y="25" ${lbl}>BATH</text>
+          </svg>`;
+      }
+      if (kind === '1br') {
+        return `
+          <svg viewBox="0 0 110 70" class="w-full h-full" aria-hidden="true">
+            <rect x="6" y="6" width="98" height="58" rx="4" ${box}/>
+            <line x1="48" y1="6" x2="48" y2="64" stroke="#6366f1" stroke-width="1.2"/>
+            <line x1="6" y1="42" x2="48" y2="42" ${wall}/>
+            <rect x="12" y="12" width="30" height="24" rx="2" fill="#e0e7ff" stroke="#818cf8" stroke-width="1"/>
+            <text x="27" y="27" font-size="7" fill="#4338ca" font-family="Inter, sans-serif" font-weight="600" text-anchor="middle">BR 1</text>
+            <text x="27" y="55" ${lbl}>BATH</text>
+            <text x="76" y="34" ${lbl}>LIVING</text>
+          </svg>`;
+      }
+      if (kind === '3br') {
+        return `
+          <svg viewBox="0 0 110 70" class="w-full h-full" aria-hidden="true">
+            <rect x="6" y="6" width="98" height="58" rx="4" ${box}/>
+            <line x1="6" y1="35" x2="104" y2="35" stroke="#6366f1" stroke-width="1.2"/>
+            <line x1="39" y1="6" x2="39" y2="35" stroke="#6366f1" stroke-width="1.2"/>
+            <line x1="72" y1="6" x2="72" y2="35" stroke="#6366f1" stroke-width="1.2"/>
+            <text x="22" y="23" font-size="6.5" fill="#4338ca" font-family="Inter, sans-serif" font-weight="600" text-anchor="middle">BR 1</text>
+            <text x="55" y="23" font-size="6.5" fill="#5b21b6" font-family="Inter, sans-serif" font-weight="600" text-anchor="middle">BR 2</text>
+            <text x="88" y="23" font-size="6.5" fill="#92400e" font-family="Inter, sans-serif" font-weight="600" text-anchor="middle">BATH</text>
+            <text x="55" y="53" ${lbl}>EXPANSIVE LIVING / 2 BATHS</text>
+          </svg>`;
+      }
+      if (kind === 'ensuite') {
+        return `
+          <svg viewBox="0 0 110 70" class="w-full h-full" aria-hidden="true">
+            <rect x="6" y="6" width="98" height="58" rx="4" ${box}/>
+            <line x1="64" y1="6" x2="64" y2="64" stroke="#6366f1" stroke-width="1.2"/>
+            <rect x="12" y="13" width="44" height="32" rx="2" fill="#ffe4e6" stroke="#fb7185" stroke-width="1"/>
+            <text x="34" y="32" font-size="6.5" fill="#be123c" font-family="Inter, sans-serif" font-weight="600" text-anchor="middle">PRIVATE</text>
+            <text x="84" y="34" ${lbl}>BATH</text>
+          </svg>`;
+      }
+      return `
+        <svg viewBox="0 0 110 70" class="w-full h-full" aria-hidden="true">
+          <rect x="6" y="6" width="98" height="58" rx="4" ${box}/>
+          <line x1="38" y1="6" x2="38" y2="64" stroke="#6366f1" stroke-width="1.2"/>
+          <line x1="72" y1="6" x2="72" y2="64" stroke="#6366f1" stroke-width="1.2"/>
+          <rect x="10" y="11" width="24" height="30" rx="2" fill="#e0e7ff" stroke="#818cf8" stroke-width="1"/>
+          <text x="22" y="29" font-size="6.5" fill="#4338ca" font-family="Inter, sans-serif" font-weight="600" text-anchor="middle">BR 1</text>
+          <text x="22" y="55" font-size="6" fill="#475569" font-family="Inter, sans-serif" font-weight="600" text-anchor="middle">BATH</text>
+          <text x="55" y="37" ${lbl}>LIVING</text>
+          <rect x="76" y="11" width="24" height="30" rx="2" fill="#ede9fe" stroke="#a78bfa" stroke-width="1"/>
+          <text x="88" y="29" font-size="6.5" fill="#5b21b6" font-family="Inter, sans-serif" font-weight="600" text-anchor="middle">BR 2</text>
+          <text x="88" y="55" font-size="6" fill="#475569" font-family="Inter, sans-serif" font-weight="600" text-anchor="middle">BATH</text>
+        </svg>`;
+    }
+
+    // -----------------------------------------
+    // 3. Initial State
+    // -----------------------------------------
+    const DEFAULT_ROOMS = [
+      {
+        id: 'rvr-sample-1',
+        apartment: 'RVR',
+        location: 'Secaucus, NJ',
+        type: '2BR',
+        bedBath: '2 Beds / 2 Baths',
+        layoutName: 'Residence G1A',
+        price: 3995,
+        note: '1,190 sq ft · Sample alert preview',
+        addedAt: new Date().toISOString(),
+        fromWatch: true,
+        sourceUrl: 'https://map.liveatrvr.com/floorplans'
+      }
+    ];
+
+    const DEFAULT_STATE = {
+      selectedState: 'New Jersey',
+      selectedLocation: 'Secaucus, NJ',
+      stateCitiesCache: {},
+      selectedApartmentId: 'apt-rvr-secaucus',
+      aptVisibleLimit: 3,
+      aptVisibleLimits: {},
+      selectedBedBath: '2 Beds / 2 Baths',
+      pendingLayoutIds: [],
+      themeMode: 'system',
+      ntfyTopic: 'roomdrop-rvr-alerts',
+      ghRepo: 'niupoyao-gg/Roomdrop',
+      ghToken: '',
+      maxBudget: '',
+      checkFrequency: '15',
+      dailyTimes: ['09:00', '18:00'],
+      weeklyDays: ['Mon', 'Wed', 'Fri'],
+      weeklyTimes: ['09:00', '18:00'],
+      notifyEnabled: true,
+      notifyMode: 'new_only',
+      lastCheckedAt: null,
+      watches: [
+        {
+          id: 'watch-rvr-demo',
+          location: 'Secaucus, NJ',
+          apartmentId: 'apt-rvr-secaucus',
+          apartmentName: 'RVR',
+          layoutId: 'rvr-g1a',
+          type: '2BR',
+          bedBath: '2 Beds / 2 Baths',
+          layoutName: 'Residence G1A',
+          priceMin: 3895,
+          priceMax: 4345,
+          status: 'watching',
+          sourceUrl: 'https://map.liveatrvr.com/floorplans',
+          createdAt: new Date().toISOString()
+        }
+      ],
+      rooms: DEFAULT_ROOMS.slice(),
+      selectedFilter: 'All',
+      hideBuiltInLocations: false,
+      customCatalog: []
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.rooms) && Array.isArray(parsed.watches)) {
+            return {
+              ...DEFAULT_STATE,
+              ...parsed,
+              pendingLayoutIds: Array.isArray(parsed.pendingLayoutIds) ? parsed.pendingLayoutIds : [],
+              dailyTimes: Array.isArray(parsed.dailyTimes) && parsed.dailyTimes.length ? parsed.dailyTimes : ['09:00', '18:00'],
+              weeklyDays: Array.isArray(parsed.weeklyDays) ? parsed.weeklyDays : ['Mon', 'Wed', 'Fri'],
+              weeklyTimes: Array.isArray(parsed.weeklyTimes) && parsed.weeklyTimes.length ? parsed.weeklyTimes : ['09:00', '18:00'],
+              customCatalog: Array.isArray(parsed.customCatalog) ? parsed.customCatalog : [],
+              aptVisibleLimits: (parsed.aptVisibleLimits && typeof parsed.aptVisibleLimits === 'object') ? parsed.aptVisibleLimits : {},
+              stateCitiesCache: (parsed.stateCitiesCache && typeof parsed.stateCitiesCache === 'object') ? parsed.stateCitiesCache : {},
+              selectedFilter: ROOM_TYPES.includes(parsed.selectedFilter) ? parsed.selectedFilter : 'All'
+            };
+          }
+        }
+      } catch (e) {
+        // Fallback to default in-memory state
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    // -----------------------------------------
+    // 4. Helpers
+    // -----------------------------------------
+    function getFullCatalog() {
+      const merged = state.hideBuiltInLocations
+        ? []
+        : CATALOG.map(entry => ({
+            location: entry.location,
+            apartments: entry.apartments.slice()
+          }));
+      (state.customCatalog || []).forEach(customEntry => {
+        const existing = merged.find(m => m.location.toLowerCase() === customEntry.location.toLowerCase());
+        if (existing) {
+          existing.apartments = existing.apartments.concat(customEntry.apartments);
+        } else {
+          merged.push({
+            location: customEntry.location,
+            apartments: customEntry.apartments.slice()
+          });
+        }
+      });
+      return merged;
+    }
+
+    function getLocationObj() {
+      const full = getFullCatalog();
+      return full.find(c => c.location.toLowerCase() === (state.selectedLocation || '').toLowerCase()) || full[0];
+    }
+
+    function getApartmentObj() {
+      const loc = getLocationObj();
+      return loc.apartments.find(a => a.id === state.selectedApartmentId) || loc.apartments[0];
+    }
+
+    function getSourceUrlForItem(item) {
+      if (item && item.sourceUrl) return item.sourceUrl;
+      if (!item) return '';
+      const full = getFullCatalog();
+      for (const entry of full) {
+        for (const apt of entry.apartments) {
+          if ((item.apartmentId && apt.id === item.apartmentId) ||
+              (item.apartmentName && apt.name.toLowerCase() === item.apartmentName.toLowerCase()) ||
+              (item.apartment && apt.name.toLowerCase() === item.apartment.toLowerCase())) {
+            if (apt.sourceUrl) return apt.sourceUrl;
+          }
+        }
+      }
+      return '';
+    }
+
+    function getBedBathOptions(apt) {
+      const list = (apt && Array.isArray(apt.layouts)) ? apt.layouts : [];
+      return [...new Set(list.map(l => l.bedBath).filter(Boolean))];
+    }
+
+    function getVisibleLayouts(apt) {
+      const list = (apt && Array.isArray(apt.layouts)) ? apt.layouts : [];
+      if (!state.selectedBedBath || state.selectedBedBath === 'All') return list;
+      const filtered = list.filter(l => l.bedBath === state.selectedBedBath);
+      return filtered.length > 0 ? filtered : list;
+    }
+
+    function formatPriceRange(min, max) {
+      if (min === max) return formatPrice(min);
+      return `${formatPrice(min)}–${formatPrice(max)}`;
+    }
+
+    function isAddedToday(isoString) {
+      const d = new Date(isoString);
+      return !isNaN(d.getTime()) && d.toDateString() === new Date().toDateString();
+    }
+
+    function formatDate(isoString) {
+      const d = new Date(isoString);
+      if (isNaN(d.getTime())) return '';
+      if (isAddedToday(isoString)) {
+        return 'Today, ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      }
+      return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    }
+
+    function formatTime12h(hhmm) {
+      if (!hhmm || !hhmm.includes(':')) return hhmm || '';
+      const [hStr, mStr] = hhmm.split(':');
+      let h = Number(hStr);
+      const m = mStr.padStart(2, '0');
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      return `${h}:${m} ${ampm}`;
+    }
+
+    function getScheduleLabel() {
+      if (state.checkFrequency === 'daily') {
+        const times = (state.dailyTimes || []).slice().sort().map(formatTime12h);
+        return times.length ? `Daily at ${times.join(', ')}` : 'Daily (add a time)';
+      }
+      if (state.checkFrequency === 'weekly') {
+        const days = DAYS_OF_WEEK.filter(d => (state.weeklyDays || []).includes(d));
+        const times = (state.weeklyTimes || []).slice().sort().map(formatTime12h);
+        const dayStr = days.length ? days.join(', ') : 'no days';
+        const timeStr = times.length ? times.join(', ') : 'no time';
+        return `Weekly · ${dayStr} at ${timeStr}`;
+      }
+      return FREQUENCY_LABELS[state.checkFrequency] || 'Every 15 min';
+    }
+
+    function formatPrice(num) {
+      const val = Number(num);
+      return isNaN(val) ? '$0' : '$' + val.toLocaleString();
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = String(text ?? '');
+      return div.innerHTML;
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const inner = document.getElementById('toast-inner');
+      inner.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+    }
+
+    function showAlertBanner(message) {
+      if (!state.notifyEnabled) return;
+      const banner = document.getElementById('alert-banner');
+      document.getElementById('alert-banner-text').textContent = message;
+      banner.classList.remove('hidden');
+      banner.classList.add('banner-enter');
+    }
+
+    // -----------------------------------------
+    // 5. Render Functions
+    // -----------------------------------------
+    function renderStats() {
+      document.getElementById('stat-watches').textContent = state.watches.length;
+      document.getElementById('stat-total').textContent = state.rooms.length;
+      document.getElementById('stat-new').textContent = state.rooms.filter(r => isAddedToday(r.addedAt)).length;
+    }
+
+    function renderStepBadges() {
+      const active = 'px-2.5 py-1 rounded-full bg-indigo-600 text-white shrink-0';
+      const inactive = 'px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 shrink-0';
+      document.getElementById('step-badge-2').className = state.selectedLocation ? active : inactive;
+      document.getElementById('step-badge-3').className = state.selectedApartmentId ? active : inactive;
+      document.getElementById('step-badge-4').className = state.selectedBedBath ? active : inactive;
+    }
+
+    function renderLocations() {
+      const container = document.getElementById('location-pills');
+      container.innerHTML = '';
+      const full = getFullCatalog();
+
+      if (full.length === 0) {
+        container.innerHTML = '<span class="text-xs text-slate-400">No saved locations — pick a state &amp; city above to start.</span>';
+        return;
+      }
+
+      full.forEach(entry => {
+        const isActive = entry.location.toLowerCase() === (state.selectedLocation || '').toLowerCase();
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = isActive
+          ? 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm transition cursor-pointer'
+          : 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 transition cursor-pointer';
+        btn.textContent = `${entry.location} (${entry.apartments.length})`;
+        btn.addEventListener('click', () => {
+          state.selectedLocation = entry.location;
+
+          // Auto-fill State dropdown & City box (city name only, no state abbr)
+          const parts = entry.location.split(',');
+          const cityOnly = (parts[0] || '').trim();
+          const abbr = (parts[1] || '').trim().toUpperCase();
+          const matchedState = (typeof US_STATES !== 'undefined')
+            ? US_STATES.find(pair => pair[1] === abbr || pair[0].toLowerCase() === abbr.toLowerCase())
+            : null;
+          if (matchedState) {
+            state.selectedState = matchedState[0];
+            const stateSel = document.getElementById('state-select');
+            if (stateSel) stateSel.value = matchedState[0];
+          }
+          const cityBox = document.getElementById('city-search-input');
+          if (cityBox) cityBox.value = cityOnly;
+
+          const nextApt = entry.apartments[0];
+          state.selectedApartmentId = nextApt ? nextApt.id : '';
+          state.selectedBedBath = 'All';
+          state.pendingLayoutIds = [];
+          saveState();
+          renderPicker();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderApartments() {
+      const loc = getLocationObj();
+      const grid = document.getElementById('apartment-grid');
+      const hint = document.getElementById('apartment-hint');
+      if (!loc) {
+        hint.textContent = 'Pick a state & city in Step 1 to load apartments';
+        grid.innerHTML = '<div class="col-span-full rounded-xl border border-dashed border-slate-300 p-5 text-center text-xs text-slate-400">No apartments saved yet.</div>';
+        const limitNote = document.getElementById('apt-limit-note');
+        if (limitNote) limitNote.textContent = '';
+        return;
+      }
+      const limit = (state.aptVisibleLimits && Number(state.aptVisibleLimits[loc.location])) || Number(state.aptVisibleLimit) || 3;
+      const shownApts = loc.apartments.slice(0, limit);
+      hint.textContent = `Showing ${shownApts.length} of ${loc.apartments.length} apartment${loc.apartments.length === 1 ? '' : 's'} in ${loc.location}`;
+      const limitNote = document.getElementById('apt-limit-note');
+      if (limitNote) {
+        limitNote.textContent = shownApts.length < loc.apartments.length
+          ? `${loc.apartments.length - shownApts.length} more ready to load`
+          : 'All listed apartments shown';
+      }
+      grid.innerHTML = '';
+
+      shownApts.forEach(apt => {
+        const isActive = apt.id === state.selectedApartmentId;
+        const configs = getBedBathOptions(apt);
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = isActive
+          ? 'text-left p-3.5 rounded-xl border-2 border-indigo-600 bg-indigo-50/50 transition cursor-pointer shadow-sm'
+          : 'text-left p-3.5 rounded-xl border border-slate-200 bg-white hover:border-indigo-300 transition cursor-pointer';
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <p class="text-sm font-semibold text-slate-900">${escapeHtml(apt.name)}</p>
+            ${apt.isRealData
+              ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0">Real plans</span>'
+              : (apt.isFetchedFromOsm
+                ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 shrink-0">Fetched</span>'
+                : (isActive ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 shrink-0">Selected</span>' : ''))}
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(apt.area)}</p>
+          <p class="text-[11px] font-medium text-indigo-600 mt-2">${apt.layouts.length} named layout${apt.layouts.length === 1 ? '' : 's'} &middot; ${configs.length} bed/bath option${configs.length === 1 ? '' : 's'}</p>
+        `;
+
+        card.addEventListener('click', () => {
+          state.selectedApartmentId = apt.id;
+          state.selectedBedBath = 'All';
+          state.pendingLayoutIds = [];
+          saveState();
+          renderPicker();
+          const target = document.getElementById('bedbath-section');
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    function renderBedBath() {
+      const loc = getLocationObj();
+      if (!loc || !loc.apartments.length) {
+        document.getElementById('bedbath-pills').innerHTML = '';
+        document.getElementById('bedbath-hint').textContent = 'Choose an apartment first.';
+        document.getElementById('source-link').classList.add('hidden');
+        return;
+      }
+      const apt = getApartmentObj();
+      const container = document.getElementById('bedbath-pills');
+      const hint = document.getElementById('bedbath-hint');
+      const sourceLink = document.getElementById('source-link');
+
+      const options = getBedBathOptions(apt);
+      if (!options.includes(state.selectedBedBath) && state.selectedBedBath !== 'All') {
+        state.selectedBedBath = options[0] || 'All';
+      }
+
+      hint.textContent = `Available bedroom / bathroom options at ${apt.name}:`;
+      if (apt.sourceUrl) {
+        sourceLink.href = apt.sourceUrl;
+        sourceLink.classList.remove('hidden');
+      } else {
+        sourceLink.classList.add('hidden');
+      }
+
+      container.innerHTML = '';
+      ['All'].concat(options).forEach(opt => {
+        const count = opt === 'All'
+          ? apt.layouts.length
+          : apt.layouts.filter(l => l.bedBath === opt).length;
+        const isActive = state.selectedBedBath === opt;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = isActive
+          ? 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm transition cursor-pointer'
+          : 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 transition cursor-pointer';
+        btn.textContent = `${opt} (${count})`;
+        btn.addEventListener('click', () => {
+          state.selectedBedBath = opt;
+          saveState();
+          renderBedBath();
+          renderLayouts();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderLayouts() {
+      const loc = getLocationObj();
+      if (!loc || !loc.apartments.length) {
+        document.getElementById('layout-grid').innerHTML = '';
+        document.getElementById('layout-hint').textContent = 'Choose a bed/bath option after picking an apartment.';
+        document.getElementById('selected-layout-count').classList.add('hidden');
+        document.getElementById('save-watch-bar').classList.add('hidden');
+        return;
+      }
+      const apt = getApartmentObj();
+      if (!apt || !Array.isArray(apt.layouts) || apt.layouts.length === 0) {
+        document.getElementById('layout-grid').innerHTML = '<div class="col-span-full rounded-xl border border-dashed border-slate-300 p-5 text-center text-xs text-slate-400">No floor plans saved yet for this apartment.</div>';
+        document.getElementById('layout-hint').textContent = 'Add a layout or open the listing site to verify floor plans.';
+        document.getElementById('selected-layout-count').classList.add('hidden');
+        document.getElementById('save-watch-bar').classList.add('hidden');
+        return;
+      }
+      if (state.selectedBedBath !== 'All' && !apt.layouts.some(l => l.bedBath === state.selectedBedBath)) {
+        state.selectedBedBath = 'All';
+      }
+      const layouts = getVisibleLayouts(apt);
+      const grid = document.getElementById('layout-grid');
+      const hint = document.getElementById('layout-hint');
+      const countBadge = document.getElementById('selected-layout-count');
+      const saveBar = document.getElementById('save-watch-bar');
+      const saveSummary = document.getElementById('save-watch-summary');
+
+      hint.textContent = `${apt.name} names for ${state.selectedBedBath === 'All' ? 'all bed/bath options' : state.selectedBedBath} — click to select or deselect floor plan(s).`;
+      grid.innerHTML = '';
+
+      layouts.forEach(layout => {
+        const alreadyWatched = state.watches.some(w => w.layoutId === layout.id);
+        const isSelected = state.pendingLayoutIds.includes(layout.id);
+        const badgeStyle = BADGE_STYLES[layout.type] || 'bg-slate-100 text-slate-700 border-slate-200';
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = isSelected
+          ? 'text-left p-3.5 rounded-2xl border-2 border-indigo-600 bg-indigo-50/40 transition cursor-pointer flex gap-3 items-center'
+          : alreadyWatched
+            ? 'text-left p-3.5 rounded-2xl border border-emerald-300 bg-emerald-50/40 transition cursor-pointer flex gap-3 items-center hover:border-emerald-400'
+            : 'text-left p-3.5 rounded-2xl border border-slate-200 bg-white hover:border-indigo-300 transition cursor-pointer flex gap-3 items-center';
+
+        card.innerHTML = `
+          <div class="w-20 h-14 shrink-0 rounded-lg overflow-hidden bg-slate-50 border border-slate-200 p-1">
+            ${renderBlueprintSvg(layout.blueprint)}
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center flex-wrap gap-1.5 mb-0.5">
+              <p class="text-xs sm:text-sm font-bold text-slate-900 truncate">${escapeHtml(layout.name)}</p>
+              ${alreadyWatched
+                ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Watching &times;</span>'
+                : isSelected
+                  ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white">Selected</span>'
+                  : ''}
+            </div>
+            <div class="flex items-center flex-wrap gap-1.5 text-[11px] text-slate-500">
+              <span class="font-semibold px-1.5 py-0.5 rounded border ${badgeStyle}">${escapeHtml(layout.bedBath)}</span>
+              <span>${Number(layout.sqft).toLocaleString()} sq ft</span>
+            </div>
+            <p class="text-xs font-bold text-slate-800 mt-1">${formatPriceRange(layout.priceMin, layout.priceMax)}<span class="font-normal text-slate-400">/mo</span></p>
+          </div>
+        `;
+
+        card.addEventListener('click', () => {
+          if (alreadyWatched) {
+            state.watches = state.watches.filter(w => w.layoutId !== layout.id);
+            saveState();
+            render();
+            showToast(`Removed ${layout.name} from watchlist`);
+            return;
+          }
+          if (isSelected) {
+            state.pendingLayoutIds = state.pendingLayoutIds.filter(id => id !== layout.id);
+          } else {
+            state.pendingLayoutIds.push(layout.id);
+          }
+          renderLayouts();
+        });
+        grid.appendChild(card);
+      });
+
+      const n = state.pendingLayoutIds.length;
+      if (n > 0) {
+        countBadge.textContent = `${n} selected`;
+        countBadge.classList.remove('hidden');
+        saveBar.classList.remove('hidden');
+        saveSummary.textContent = `Ready to watch ${n} layout${n === 1 ? '' : 's'} at ${apt.name} (${getScheduleLabel()}).`;
+      } else {
+        countBadge.classList.add('hidden');
+        saveBar.classList.add('hidden');
+      }
+    }
+
+    function renderPicker() {
+      renderStepBadges();
+      renderLocations();
+      renderApartments();
+      renderBedBath();
+      renderLayouts();
+    }
+
+    function renderScheduleBuilder() {
+      const panel = document.getElementById('custom-schedule-panel');
+      const daysRow = document.getElementById('weekly-days-row');
+      const daysPills = document.getElementById('weekly-days-pills');
+      const timesLabel = document.getElementById('schedule-times-label');
+      const timesChips = document.getElementById('schedule-times-chips');
+      const summaryPill = document.getElementById('schedule-summary-pill');
+
+      const isDaily = state.checkFrequency === 'daily';
+      const isWeekly = state.checkFrequency === 'weekly';
+
+      if (!isDaily && !isWeekly) {
+        panel.classList.add('hidden');
+        return;
+      }
+
+      panel.classList.remove('hidden');
+      daysRow.classList.toggle('hidden', !isWeekly);
+      timesLabel.textContent = isWeekly ? 'Check times on selected days' : 'Daily check times';
+      summaryPill.textContent = getScheduleLabel();
+
+      // Render Weekly Day toggle pills
+      if (isWeekly) {
+        daysPills.innerHTML = '';
+        DAYS_OF_WEEK.forEach(day => {
+          const active = (state.weeklyDays || []).includes(day);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = active
+            ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white shadow-sm cursor-pointer transition'
+            : 'px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-600 border border-slate-200 hover:border-indigo-300 cursor-pointer transition';
+          btn.textContent = day;
+          btn.addEventListener('click', () => {
+            if (active && state.weeklyDays.length === 1) {
+              showToast('Pick at least one day for weekly checks');
+              return;
+            }
+            state.weeklyDays = active
+              ? state.weeklyDays.filter(d => d !== day)
+              : state.weeklyDays.concat(day);
+            saveState();
+            renderWatchlist();
+            renderLayouts();
+          });
+          daysPills.appendChild(btn);
+        });
+      }
+
+      // Render Time chips
+      const timesKey = isWeekly ? 'weeklyTimes' : 'dailyTimes';
+      const timesList = (state[timesKey] || []).slice().sort();
+      timesChips.innerHTML = '';
+
+      if (timesList.length === 0) {
+        timesChips.innerHTML = '<span class="text-xs text-slate-400">No times added yet — pick a time below and click + Add Time.</span>';
+      } else {
+        timesList.forEach(t => {
+          const chip = document.createElement('span');
+          chip.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-indigo-200 text-indigo-800 text-xs font-semibold shadow-sm';
+          chip.innerHTML = `${escapeHtml(formatTime12h(t))} <button type="button" aria-label="Remove ${escapeHtml(formatTime12h(t))}" class="text-indigo-400 hover:text-rose-600 text-sm leading-none cursor-pointer">&times;</button>`;
+          chip.querySelector('button').addEventListener('click', () => {
+            if (state[timesKey].length === 1) {
+              showToast('Keep at least one check time');
+              return;
+            }
+            state[timesKey] = state[timesKey].filter(item => item !== t);
+            saveState();
+            renderWatchlist();
+            renderLayouts();
+          });
+          timesChips.appendChild(chip);
+        });
+      }
+    }
+
+    function renderWatchlist() {
+      const freqSelect = document.getElementById('check-frequency');
+      // Normalize legacy '1440' if loaded from older storage
+      if (state.checkFrequency === '1440') state.checkFrequency = 'daily';
+      freqSelect.value = state.checkFrequency;
+      document.getElementById('notify-toggle').checked = !!state.notifyEnabled;
+      const notifyModeEl = document.getElementById('notify-mode-select');
+      if (notifyModeEl) notifyModeEl.value = (state.notifyMode === 'every_check') ? 'every_check' : 'new_only';
+      const budgetInput = document.getElementById('max-budget-input');
+      budgetInput.value = state.maxBudget || '';
+      document.getElementById('clear-budget-btn').classList.toggle('hidden', !state.maxBudget);
+      document.getElementById('last-checked-label').textContent = state.lastCheckedAt
+        ? `Last checked ${formatDate(state.lastCheckedAt)}`
+        : `Schedule: ${getScheduleLabel()}`;
+      renderScheduleBuilder();
+
+      const container = document.getElementById('watchlist-container');
+      if (state.watches.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-xl border border-dashed border-slate-300 p-5 text-center">
+            <p class="text-xs sm:text-sm font-medium text-slate-600">Your watchlist is empty.</p>
+            <p class="text-xs text-slate-400 mt-1">Pick a location, apartment, bed/bath config, and layout name above to start watching.</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = state.watches.map(w => {
+        const badgeStyle = BADGE_STYLES[w.type] || 'bg-slate-100 text-slate-700 border-slate-200';
+        const isAvailable = w.status === 'available';
+        const url = getSourceUrlForItem(w);
+        return `
+          <div ${url ? `data-open-url="${escapeHtml(url)}" role="link" tabindex="0"` : ''} class="rounded-xl border ${isAvailable ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200 bg-slate-50/60'} ${url ? 'hover:border-indigo-400 hover:shadow-sm cursor-pointer' : ''} p-3.5 flex items-center justify-between gap-3 transition">
+            <div class="min-w-0">
+              <div class="flex items-center flex-wrap gap-1.5 mb-0.5">
+                <span class="text-xs sm:text-sm font-bold text-slate-900 truncate">${escapeHtml(w.apartmentName)} &middot; ${escapeHtml(w.layoutName)}</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${badgeStyle}">${escapeHtml(w.bedBath || w.type)}</span>
+                ${isAvailable
+                  ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">AVAILABLE NOW</span>'
+                  : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200">Watching · ${escapeHtml(getScheduleLabel())}</span>`}
+              </div>
+              <p class="text-xs text-slate-600">${escapeHtml(w.location)} &middot; ${formatPriceRange(w.priceMin, w.priceMax)}/mo${url ? ' <span class="text-indigo-600 font-semibold ml-1">View site &nearr;</span>' : ''}</p>
+            </div>
+            <button
+              type="button"
+              data-remove-watch="${escapeHtml(w.id)}"
+              class="text-xs font-medium text-slate-400 hover:text-rose-600 transition cursor-pointer shrink-0"
+            >
+              Remove
+            </button>
+          </div>`;
+      }).join('');
+
+      container.querySelectorAll('[data-open-url]').forEach(card => {
+        const open = () => window.open(card.getAttribute('data-open-url'), '_blank', 'noopener,noreferrer');
+        card.addEventListener('click', open);
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+        });
+      });
+
+      container.querySelectorAll('[data-remove-watch]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.getAttribute('data-remove-watch');
+          state.watches = state.watches.filter(w => w.id !== id);
+          saveState();
+          render();
+          showToast('Removed from watchlist');
+        });
+      });
+    }
+
+    function renderFilters() {
+      const container = document.getElementById('filter-chips');
+      container.innerHTML = '';
+
+      ROOM_TYPES.forEach(type => {
+        const isActive = state.selectedFilter === type;
+        const count = type === 'All'
+          ? state.rooms.length
+          : state.rooms.filter(r => r.type === type).length;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = isActive
+          ? 'px-3 py-1.5 rounded-full text-xs font-semibold bg-indigo-600 text-white shadow-sm transition cursor-pointer'
+          : 'px-3 py-1.5 rounded-full text-xs font-medium bg-white text-slate-700 border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 transition cursor-pointer';
+        btn.textContent = `${type} (${count})`;
+        btn.addEventListener('click', () => {
+          state.selectedFilter = type;
+          saveState();
+          renderRooms();
+          renderFilters();
+        });
+        container.appendChild(btn);
+      });
+
+      document.getElementById('filter-caption').textContent = state.selectedFilter === 'All'
+        ? 'Showing all room types'
+        : `Showing only ${state.selectedFilter} rooms`;
+    }
+
+    function renderRooms() {
+      const list = document.getElementById('room-list');
+      const filtered = state.selectedFilter === 'All'
+        ? state.rooms
+        : state.rooms.filter(r => r.type === state.selectedFilter);
+
+      if (filtered.length === 0) {
+        list.innerHTML = `
+          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+            <p class="text-sm font-medium text-slate-700">No ${state.selectedFilter === 'All' ? '' : escapeHtml(state.selectedFilter) + ' '}rooms released yet.</p>
+            <p class="text-xs text-slate-500 mt-1">Click "Simulate Room Release" above to preview an alert, or log a room manually.</p>
+          </div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(room => {
+        const badgeStyle = BADGE_STYLES[room.type] || 'bg-slate-100 text-slate-700 border-slate-200';
+        const isNew = isAddedToday(room.addedAt);
+        const url = getSourceUrlForItem(room);
+        return `
+          <article ${url ? `data-open-url="${escapeHtml(url)}" role="link" tabindex="0"` : ''} class="bg-white rounded-2xl border ${room.fromWatch ? 'border-emerald-300' : 'border-slate-200'} ${url ? 'hover:border-indigo-400 hover:shadow-sm cursor-pointer' : ''} p-4 sm:p-5 flex items-start justify-between gap-4 transition">
+            <div class="min-w-0">
+              <div class="flex items-center flex-wrap gap-2 mb-1">
+                <h3 class="text-sm sm:text-base font-bold text-slate-900 truncate">${escapeHtml(room.apartment)}${room.layoutName ? ' &middot; ' + escapeHtml(room.layoutName) : ''}</h3>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${badgeStyle}">${escapeHtml(room.bedBath || room.type)}</span>
+                ${isNew ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">NEW</span>' : ''}
+                ${room.fromWatch ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">WATCH MATCH</span>' : ''}
+                ${state.maxBudget && Number(state.maxBudget) > 0
+                  ? (Number(room.price) <= Number(state.maxBudget)
+                      ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">UNDER BUDGET</span>'
+                      : '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">OVER BUDGET</span>')
+                  : ''}
+              </div>
+              <p class="text-xs text-slate-500 mb-1">${escapeHtml(room.location || '')}</p>
+              ${room.note ? `<p class="text-xs sm:text-sm text-slate-600 mb-1">${escapeHtml(room.note)}</p>` : ''}
+              <p class="text-[11px] text-slate-400">Added ${escapeHtml(formatDate(room.addedAt))}${url ? ' &middot; <span class="text-indigo-600 font-semibold">Click to open listing &nearr;</span>' : ''}</p>
+            </div>
+            <div class="text-right shrink-0 flex flex-col items-end gap-2">
+              <p class="text-base sm:text-lg font-bold text-slate-900">${formatPrice(room.price)}<span class="text-xs font-normal text-slate-500">/mo</span></p>
+              <button
+                type="button"
+                data-delete-id="${escapeHtml(room.id)}"
+                class="text-xs font-medium text-slate-400 hover:text-rose-600 transition cursor-pointer"
+              >
+                Remove
+              </button>
+            </div>
+          </article>`;
+      }).join('');
+
+      list.querySelectorAll('[data-open-url]').forEach(card => {
+        const open = () => window.open(card.getAttribute('data-open-url'), '_blank', 'noopener,noreferrer');
+        card.addEventListener('click', open);
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+        });
+      });
+
+      list.querySelectorAll('[data-delete-id]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.getAttribute('data-delete-id');
+          state.rooms = state.rooms.filter(r => r.id !== id);
+          saveState();
+          render();
+          showToast('Room removed');
+        });
+      });
+    }
+
+    function render() {
+      renderStats();
+      renderPicker();
+      renderWatchlist();
+      renderFilters();
+      renderRooms();
+    }
+
+    // -----------------------------------------
+    // 6. Simulated Release & Actions
+    // -----------------------------------------
+    function triggerSimulatedRelease() {
+      if (state.watches.length === 0) {
+        showToast('Watch at least one layout first');
+        return;
+      }
+      const target = state.watches.find(w => w.status !== 'available') || state.watches[0];
+      target.status = 'available';
+
+      const floor = Math.floor(2 + Math.random() * 18);
+      const letter = ['A', 'B', 'C', 'D', 'E', 'F', 'G'][Math.floor(Math.random() * 7)];
+      const unitNum = `${floor}${letter}`;
+      const price = Math.round((target.priceMin + Math.random() * (target.priceMax - target.priceMin)) / 5) * 5;
+
+      const releasedRoom = {
+        id: 'release-' + Date.now(),
+        apartment: target.apartmentName,
+        location: target.location,
+        type: target.type,
+        bedBath: target.bedBath || target.type,
+        layoutName: target.layoutName,
+        price,
+        note: `Unit #${unitNum} just released (simulated alert)`,
+        addedAt: new Date().toISOString(),
+        fromWatch: true,
+        sourceUrl: getSourceUrlForItem(target)
+      };
+
+      state.lastCheckedAt = new Date().toISOString();
+      state.rooms.unshift(releasedRoom);
+      saveState();
+      render();
+
+      const budget = Number(state.maxBudget);
+      const overBudget = budget > 0 && price > budget;
+      const msg = `${target.apartmentName} · ${target.layoutName} (${target.bedBath || target.type}) available — ${formatPrice(price)}/mo!`;
+      if (!overBudget) {
+        showAlertBanner(msg);
+        fireBrowserPush('RoomDrop Alert', msg);
+        if (navigator.vibrate) { try { navigator.vibrate([120, 60, 120]); } catch (e) {} }
+        showToast(state.notifyEnabled ? `Alert: ${target.layoutName} released!` : 'Room added (alerts muted)');
+      } else {
+        showToast(`${target.layoutName} released (${formatPrice(price)}), above your ${formatPrice(budget)} budget`);
+      }
+    }
+
+    document.getElementById('select-all-layouts-btn').addEventListener('click', () => {
+      const apt = getApartmentObj();
+      const visible = getVisibleLayouts(apt);
+      let added = 0;
+      visible.forEach(l => {
+        if (!state.watches.some(w => w.layoutId === l.id) && !state.pendingLayoutIds.includes(l.id)) {
+          state.pendingLayoutIds.push(l.id);
+          added++;
+        }
+      });
+      renderLayouts();
+      if (added > 0) showToast(`Selected ${added} layout${added === 1 ? '' : 's'}`);
+    });
+
+    document.getElementById('save-watch-btn').addEventListener('click', () => {
+      const loc = getLocationObj();
+      const apt = getApartmentObj();
+      let added = 0;
+
+      state.pendingLayoutIds.forEach(layoutId => {
+        if (state.watches.some(w => w.layoutId === layoutId)) return;
+        const layout = apt.layouts.find(l => l.id === layoutId);
+        if (!layout) return;
+        state.watches.unshift({
+          id: 'watch-' + Date.now() + '-' + added,
+          location: loc.location,
+          apartmentId: apt.id,
+          apartmentName: apt.name,
+          layoutId: layout.id,
+          type: layout.type,
+          bedBath: layout.bedBath,
+          layoutName: layout.name,
+          priceMin: layout.priceMin,
+          priceMax: layout.priceMax,
+          status: 'watching',
+          sourceUrl: apt.sourceUrl || '',
+          createdAt: new Date().toISOString()
+        });
+        added++;
+      });
+
+      state.pendingLayoutIds = [];
+      saveState();
+      render();
+      if (added > 0) {
+        showToast(`Watching ${added} layout${added === 1 ? '' : 's'} at ${apt.name}`);
+      }
+    });
+
+    document.getElementById('check-frequency').addEventListener('change', (e) => {
+      state.checkFrequency = e.target.value;
+      saveState();
+      renderWatchlist();
+      renderLayouts();
+      showToast(`Schedule set: ${getScheduleLabel()}`);
+    });
+
+    document.getElementById('add-schedule-time-btn').addEventListener('click', () => {
+      const timeInput = document.getElementById('new-schedule-time');
+      const val = timeInput.value;
+      if (!val) return;
+      const timesKey = state.checkFrequency === 'weekly' ? 'weeklyTimes' : 'dailyTimes';
+      if (!Array.isArray(state[timesKey])) state[timesKey] = [];
+      if (state[timesKey].includes(val)) {
+        showToast(`${formatTime12h(val)} is already added`);
+        return;
+      }
+      state[timesKey].push(val);
+      state[timesKey].sort();
+      saveState();
+      renderWatchlist();
+      renderLayouts();
+      showToast(`Added ${formatTime12h(val)} check time`);
+    });
+
+    document.getElementById('notify-toggle').addEventListener('change', (e) => {
+      state.notifyEnabled = e.target.checked;
+      saveState();
+      showToast(state.notifyEnabled ? 'Notifications turned on' : 'Notifications muted');
+    });
+
+    const notifyModeSelect = document.getElementById('notify-mode-select');
+    if (notifyModeSelect) {
+      notifyModeSelect.addEventListener('change', (e) => {
+        state.notifyMode = (e.target.value === 'every_check') ? 'every_check' : 'new_only';
+        saveState();
+        showToast(state.notifyMode === 'every_check'
+          ? 'Will notify every time checked — tap Save Plan to sync'
+          : 'Will notify only when a new room is available — tap Save Plan to sync');
+      });
+    }
+
+    document.getElementById('check-now-btn').addEventListener('click', () => {
+      state.lastCheckedAt = new Date().toISOString();
+      saveState();
+      renderWatchlist();
+      const msg = state.watches.length > 0
+        ? `Checked ${state.watches.length} watch${state.watches.length === 1 ? '' : 'es'} — no new changes`
+        : 'No watches to check yet';
+      showToast(msg);
+      if (state.notifyEnabled && state.notifyMode === 'every_check' && 'Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification('RoomDrop Check Complete', { body: msg });
+        } catch (err) {}
+      }
+    });
+
+    document.getElementById('simulate-release-btn').addEventListener('click', triggerSimulatedRelease);
+
+    document.getElementById('alert-dismiss-btn').addEventListener('click', () => {
+      document.getElementById('alert-banner').classList.add('hidden');
+    });
+
+    document.getElementById('alert-view-btn').addEventListener('click', () => {
+      document.getElementById('alert-banner').classList.add('hidden');
+      document.getElementById('releases-section').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    // Manual form toggle
+    const manualForm = document.getElementById('room-form');
+    document.getElementById('toggle-manual-form-btn').addEventListener('click', () => {
+      manualForm.classList.toggle('hidden');
+      if (!manualForm.classList.contains('hidden')) {
+        document.getElementById('apartment-name').focus();
+      }
+    });
+    document.getElementById('cancel-manual-form-btn').addEventListener('click', () => {
+      manualForm.classList.add('hidden');
+    });
+
+    manualForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const apartmentInput = document.getElementById('apartment-name');
+      const typeInput = document.getElementById('room-type');
+      const priceInput = document.getElementById('room-price');
+      const noteInput = document.getElementById('room-note');
+
+      const apartment = apartmentInput.value.trim();
+      const price = Number(priceInput.value);
+      if (!apartment || isNaN(price) || price < 0) return;
+
+      const newRoom = {
+        id: 'room-' + Date.now(),
+        apartment,
+        location: state.selectedLocation,
+        type: typeInput.value,
+        bedBath: typeInput.value,
+        layoutName: noteInput.value.trim() || 'Manual entry',
+        price,
+        note: '',
+        addedAt: new Date().toISOString(),
+        fromWatch: false
+      };
+
+      state.rooms.unshift(newRoom);
+      saveState();
+      render();
+
+      apartmentInput.value = '';
+      priceInput.value = '';
+      noteInput.value = '';
+      manualForm.classList.add('hidden');
+      showToast(`Added ${newRoom.type} at ${newRoom.apartment}`);
+    });
+
+    document.getElementById('clear-all-btn').addEventListener('click', () => {
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      state.hideBuiltInLocations = false;
+      saveState();
+      document.getElementById('alert-banner').classList.add('hidden');
+      render();
+      showToast('Reset to default catalog');
+    });
+
+    // -----------------------------------------
+    // 7. Smart Search + Custom Apartment / Layout Builder
+    // -----------------------------------------
+    const searchInput = document.getElementById('global-search');
+    const searchResults = document.getElementById('search-results');
+    const clearSearchBtn = document.getElementById('clear-search-btn');
+
+    function highlightMatch(text, query) {
+      const safeText = escapeHtml(text);
+      if (!query) return safeText;
+      const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(`(${escapedQuery})`, 'ig');
+      return safeText.replace(regex, '<mark class="bg-amber-200/80 text-slate-900 rounded px-0.5">$1</mark>');
+    }
+
+    function renderSearchResults(rawQuery) {
+      const query = rawQuery.trim();
+      clearSearchBtn.classList.toggle('hidden', query.length === 0);
+
+      if (!query) {
+        searchResults.classList.add('hidden');
+        searchResults.innerHTML = '';
+        return;
+      }
+
+      const q = query.toLowerCase();
+      const full = getFullCatalog();
+      const matchedLocations = [];
+      const matchedApartments = [];
+
+      full.forEach(entry => {
+        if (entry.location.toLowerCase().includes(q)) {
+          matchedLocations.push(entry);
+        }
+        entry.apartments.forEach(apt => {
+          const layoutNames = apt.layouts.map(l => l.name).join(' ');
+          const hay = `${apt.name} ${apt.area || ''} ${entry.location} ${layoutNames}`.toLowerCase();
+          if (hay.includes(q)) {
+            matchedApartments.push({ apt, location: entry.location });
+          }
+        });
+      });
+
+      const items = [];
+      matchedLocations.forEach(entry => {
+        items.push(`
+          <button type="button" data-pick-location="${escapeHtml(entry.location)}" class="w-full text-left px-4 py-2.5 hover:bg-indigo-50 flex items-center justify-between gap-2 cursor-pointer transition">
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-slate-900 truncate">${highlightMatch(entry.location, query)}</p>
+              <p class="text-xs text-slate-500">${entry.apartments.length} apartment${entry.apartments.length === 1 ? '' : 's'}</p>
+            </div>
+            <span class="text-[10px] font-bold uppercase tracking-wide bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full shrink-0">Location</span>
+          </button>
+        `);
+      });
+
+      matchedApartments.forEach(({ apt, location }) => {
+        items.push(`
+          <button type="button" data-pick-location="${escapeHtml(location)}" data-pick-apt="${escapeHtml(apt.id)}" class="w-full text-left px-4 py-2.5 hover:bg-indigo-50 flex items-center justify-between gap-2 cursor-pointer transition">
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-slate-900 truncate">${highlightMatch(apt.name, query)}</p>
+              <p class="text-xs text-slate-500 truncate">${highlightMatch(location, query)} &middot; ${apt.layouts.length} named layout${apt.layouts.length === 1 ? '' : 's'}</p>
+            </div>
+            <span class="text-[10px] font-bold uppercase tracking-wide bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded-full shrink-0">Apartment</span>
+          </button>
+        `);
+      });
+
+      items.push(`
+        <button type="button" data-add-custom="${escapeHtml(query)}" class="w-full text-left px-4 py-3 bg-slate-50 hover:bg-emerald-50 text-emerald-700 flex items-center gap-2 cursor-pointer transition">
+          <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 inline-flex items-center justify-center text-xs font-bold shrink-0">+</span>
+          <span class="text-xs sm:text-sm font-semibold truncate">Add "${escapeHtml(query)}" as a custom apartment</span>
+        </button>
+      `);
+
+      if (matchedLocations.length === 0 && matchedApartments.length === 0) {
+        items.unshift(`
+          <div class="px-4 py-3 text-xs text-slate-500">
+            No match found for <strong class="text-slate-700">"${escapeHtml(query)}"</strong>. Add it below with its own layout names!
+          </div>
+        `);
+      }
+
+      searchResults.innerHTML = items.join('');
+      searchResults.classList.remove('hidden');
+
+      searchResults.querySelectorAll('[data-pick-location]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const locName = btn.getAttribute('data-pick-location');
+          const aptId = btn.getAttribute('data-pick-apt');
+          state.selectedLocation = locName;
+
+          // Auto-fill State dropdown & City box (city name only, no state abbreviation)
+          const parts = locName.split(',');
+          const cityOnly = (parts[0] || '').trim();
+          const abbr = (parts[1] || '').trim().toUpperCase();
+          const matchedState = (typeof US_STATES !== 'undefined')
+            ? US_STATES.find(pair => pair[1] === abbr || pair[0].toLowerCase() === abbr.toLowerCase())
+            : null;
+          if (matchedState) {
+            state.selectedState = matchedState[0];
+            const stateSel = document.getElementById('state-select');
+            if (stateSel) stateSel.value = matchedState[0];
+          }
+          const cityBox = document.getElementById('city-search-input');
+          if (cityBox) cityBox.value = cityOnly;
+
+          const locObj = getLocationObj();
+          const chosenApt = aptId
+            ? (locObj.apartments.find(a => a.id === aptId) || locObj.apartments[0])
+            : locObj.apartments[0];
+          state.selectedApartmentId = chosenApt ? chosenApt.id : '';
+          state.selectedBedBath = 'All';
+          state.pendingLayoutIds = [];
+          saveState();
+          renderPicker();
+          searchResults.classList.add('hidden');
+          searchInput.value = aptId && chosenApt ? chosenApt.name : locName;
+          clearSearchBtn.classList.remove('hidden');
+          showToast(aptId && chosenApt ? `Selected ${chosenApt.name} — pick bed/bath & layout` : `Showing apartments in ${cityOnly}`);
+
+          // Jump straight to Bed/Bath & Floor Plan selection
+          if (aptId) {
+            const target = document.getElementById('bedbath-section');
+            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+      });
+
+      const addCustomBtn = searchResults.querySelector('[data-add-custom]');
+      if (addCustomBtn) {
+        addCustomBtn.addEventListener('click', () => {
+          const prefill = addCustomBtn.getAttribute('data-add-custom');
+          searchResults.classList.add('hidden');
+          openCustomModal(prefill);
+        });
+      }
+    }
+
+    let globalSearchTimer = null;
+    let globalSearchSeq = 0;
+
+    function resolveStatePairFromAddress(addr, fallbackAbbr) {
+      if (typeof US_STATES === 'undefined') return null;
+      const stateName = addr && addr.state ? addr.state.trim() : '';
+      const iso = addr && addr['ISO3166-2-lvl4'] ? addr['ISO3166-2-lvl4'].split('-').pop().trim().toUpperCase() : '';
+      const abbr = iso || (fallbackAbbr || '').trim().toUpperCase();
+      return US_STATES.find(pair =>
+        (stateName && pair[0].toLowerCase() === stateName.toLowerCase()) ||
+        (abbr && pair[1] === abbr)
+      ) || null;
+    }
+
+    function pickLiveGlobalResult(item) {
+      const addr = item.address || {};
+      const parts = (item.display_name || '').split(',').map(p => p.trim()).filter(Boolean);
+      const aptName = (item.name || parts[0] || 'Apartment').trim();
+      const cityRaw = (addr.city || addr.town || addr.village || addr.hamlet || addr.municipality || parts[1] || '').trim();
+      const statePair = resolveStatePairFromAddress(addr, parts.find(p => /^[A-Z]{2}$/.test(p)));
+      const stateName = statePair ? statePair[0] : (addr.state || state.selectedState || 'New Jersey');
+      const stateAbbr = statePair ? statePair[1] : (stateName.slice(0, 2).toUpperCase());
+      const cityOnly = cityRaw || (state.selectedLocation ? state.selectedLocation.split(',')[0].trim() : 'Unknown');
+      const locName = `${cityOnly}, ${stateAbbr}`;
+      const area = parts.slice(1, 3).join(', ') || locName;
+
+      // Also check if already saved in catalog to avoid duplicate entry
+      const full = getFullCatalog();
+      const existingLoc = full.find(c => c.location.toLowerCase() === locName.toLowerCase());
+      const existingApt = existingLoc
+        ? existingLoc.apartments.find(a => a.name.toLowerCase() === aptName.toLowerCase())
+        : null;
+
+      let chosenApt = existingApt;
+      if (!chosenApt) {
+        const stamp = Date.now();
+        chosenApt = {
+          id: `osm-top-${stamp}-${Math.random().toString(36).slice(2, 6)}`,
+          name: aptName,
+          area,
+          isRealData: false,
+          isFetchedFromOsm: true,
+          sourceUrl: `https://www.google.com/search?q=${encodeURIComponent(aptName + ' ' + locName + ' floor plans')}`,
+          layouts: [
+            { id: `osm-top-l-${stamp}-s`, type: 'Studio', bedBath: 'Studio / 1 Bath', name: 'Studio (check site)', sqft: 500, priceMin: 2000, priceMax: 2500, blueprint: 'studio' },
+            { id: `osm-top-l-${stamp}-1`, type: '1BR', bedBath: '1 Bed / 1 Bath', name: '1BR (check site)', sqft: 720, priceMin: 2400, priceMax: 3000, blueprint: '1br' },
+            { id: `osm-top-l-${stamp}-2`, type: '2BR', bedBath: '2 Beds / 2 Baths', name: '2BR (check site)', sqft: 1050, priceMin: 3100, priceMax: 3900, blueprint: '2br' }
+          ]
+        };
+        if (!Array.isArray(state.customCatalog)) state.customCatalog = [];
+        let customEntry = state.customCatalog.find(c => c.location.toLowerCase() === locName.toLowerCase());
+        if (!customEntry) {
+          customEntry = { location: locName, apartments: [] };
+          state.customCatalog.push(customEntry);
+        }
+        customEntry.apartments.push(chosenApt);
+      }
+
+      state.selectedState = stateName;
+      const stateSel = document.getElementById('state-select');
+      if (stateSel && statePair) stateSel.value = statePair[0];
+      const cityBox = document.getElementById('city-search-input');
+      if (cityBox) cityBox.value = cityOnly;
+
+      state.selectedLocation = locName;
+      state.selectedApartmentId = chosenApt.id;
+      state.selectedBedBath = 'All';
+      state.pendingLayoutIds = [];
+      if (!state.aptVisibleLimits || typeof state.aptVisibleLimits !== 'object') {
+        state.aptVisibleLimits = {};
+      }
+      const updatedLoc = getLocationObj();
+      if (updatedLoc) {
+        const needed = updatedLoc.apartments.length;
+        state.aptVisibleLimits[locName] = Math.max(Number(state.aptVisibleLimits[locName]) || 3, needed);
+        state.aptVisibleLimit = state.aptVisibleLimits[locName];
+      }
+
+      saveState();
+      renderPicker();
+      searchResults.classList.add('hidden');
+      searchInput.value = chosenApt.name;
+      clearSearchBtn.classList.remove('hidden');
+      showToast(`Selected ${chosenApt.name} in ${locName} — pick bed/bath & layout`);
+
+      const target = document.getElementById('bedbath-section');
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    async function fetchLiveGlobalMatches(rawQuery, seq) {
+      const query = rawQuery.trim();
+      if (query.length < 3) return;
+
+      // Show searching indicator row inside dropdown
+      const existingStatus = searchResults.querySelector('[data-live-status]');
+      if (!existingStatus) {
+        const statusDiv = document.createElement('div');
+        statusDiv.setAttribute('data-live-status', '1');
+        statusDiv.className = 'px-4 py-2 text-xs text-slate-500 bg-slate-50/70';
+        statusDiv.textContent = `Searching live apartments for "${query}"...`;
+        const addBtn = searchResults.querySelector('[data-add-custom]');
+        if (addBtn) searchResults.insertBefore(statusDiv, addBtn);
+        else searchResults.appendChild(statusDiv);
+      }
+
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=us&limit=6&addressdetails=1&q=${encodeURIComponent(query + ' apartments')}`;
+        const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
+        if (seq !== globalSearchSeq) return;
+        const statusEl = searchResults.querySelector('[data-live-status]');
+        if (statusEl) statusEl.remove();
+        if (!resp.ok) return;
+        const data = await resp.json();
+        if (seq !== globalSearchSeq || !Array.isArray(data) || data.length === 0) return;
+
+        // Deduplicate against local results already displayed
+        const existingNorms = new Set(
+          getFullCatalog().flatMap(c => c.apartments.map(a => a.name.toLowerCase().replace(/[^a-z0-9]/g, '')))
+        );
+        const liveItems = [];
+        for (const item of data) {
+          const parts = (item.display_name || '').split(',').map(p => p.trim()).filter(Boolean);
+          const name = (item.name || parts[0] || '').trim();
+          const norm = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+          if (!name || norm.length < 2 || existingNorms.has(norm)) continue;
+          existingNorms.add(norm);
+          liveItems.push({ item, name, sub: parts.slice(1, 3).join(', ') || 'United States' });
+          if (liveItems.length >= 5) break;
+        }
+        if (liveItems.length === 0) return;
+
+        const addBtn = searchResults.querySelector('[data-add-custom]');
+        const header = document.createElement('div');
+        header.className = 'px-4 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-50';
+        header.textContent = 'Live Apartment Matches';
+        if (addBtn) searchResults.insertBefore(header, addBtn);
+        else searchResults.appendChild(header);
+
+        liveItems.forEach(({ item, name, sub }) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full text-left px-4 py-2.5 hover:bg-sky-50 flex items-center justify-between gap-2 cursor-pointer transition';
+          btn.innerHTML = `
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-slate-900 truncate">${highlightMatch(name, query)}</p>
+              <p class="text-xs text-slate-500 truncate">${escapeHtml(sub)}</p>
+            </div>
+            <span class="text-[10px] font-bold uppercase tracking-wide bg-sky-50 text-sky-700 border border-sky-200 px-2 py-0.5 rounded-full shrink-0">Live</span>
+          `;
+          btn.addEventListener('click', () => pickLiveGlobalResult(item));
+          if (addBtn) searchResults.insertBefore(btn, addBtn);
+          else searchResults.appendChild(btn);
+        });
+      } catch (e) {
+        if (seq !== globalSearchSeq) return;
+        const statusEl = searchResults.querySelector('[data-live-status]');
+        if (statusEl) statusEl.remove();
+      }
+    }
+
+    searchInput.addEventListener('input', (e) => {
+      const val = e.target.value;
+      renderSearchResults(val);
+      clearTimeout(globalSearchTimer);
+      globalSearchSeq += 1;
+      const mySeq = globalSearchSeq;
+      if (val.trim().length >= 3) {
+        globalSearchTimer = setTimeout(() => fetchLiveGlobalMatches(val, mySeq), 400);
+      }
+    });
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const val = searchInput.value;
+        if (val.trim().length >= 3) {
+          clearTimeout(globalSearchTimer);
+          globalSearchSeq += 1;
+          renderSearchResults(val);
+          fetchLiveGlobalMatches(val, globalSearchSeq);
+        }
+      }
+    });
+    searchInput.addEventListener('focus', () => {
+      if (searchInput.value.trim()) {
+        renderSearchResults(searchInput.value);
+      }
+    });
+    clearSearchBtn.addEventListener('click', () => {
+      clearTimeout(globalSearchTimer);
+      globalSearchSeq += 1;
+      searchInput.value = '';
+      renderSearchResults('');
+      searchInput.focus();
+    });
+    document.addEventListener('click', (e) => {
+      if (!searchResults.contains(e.target) && e.target !== searchInput) {
+        searchResults.classList.add('hidden');
+      }
+    });
+
+    // Custom Modal
+    const customModal = document.getElementById('custom-modal');
+    function openCustomModal(prefill) {
+      const locInput = document.getElementById('custom-location');
+      const nameInput = document.getElementById('custom-apt-name');
+      locInput.value = state.selectedLocation || 'Secaucus, NJ';
+      if (prefill && prefill.includes(',')) {
+        locInput.value = prefill;
+        nameInput.value = '';
+      } else {
+        nameInput.value = prefill || '';
+      }
+      customModal.classList.remove('hidden');
+      setTimeout(() => (nameInput.value ? document.getElementById('custom-layout-name') : nameInput).focus(), 50);
+    }
+
+    function closeCustomModal() {
+      customModal.classList.add('hidden');
+    }
+
+    document.getElementById('open-custom-modal-btn').addEventListener('click', () => openCustomModal(''));
+    document.getElementById('close-custom-modal-btn').addEventListener('click', closeCustomModal);
+    document.getElementById('cancel-custom-modal-btn').addEventListener('click', closeCustomModal);
+    customModal.addEventListener('click', (e) => {
+      if (e.target === customModal) closeCustomModal();
+    });
+
+    document.getElementById('custom-apt-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const locName = document.getElementById('custom-location').value.trim();
+      const aptName = document.getElementById('custom-apt-name').value.trim();
+      const layoutName = document.getElementById('custom-layout-name').value.trim();
+      const roomType = document.getElementById('custom-type').value;
+      const baths = document.getElementById('custom-baths').value;
+      const sqft = Number(document.getElementById('custom-sqft').value) || 1000;
+      const priceMin = Number(document.getElementById('custom-price-min').value) || 2000;
+      const priceMax = Math.max(priceMin, Number(document.getElementById('custom-price-max').value) || priceMin);
+      const sourceUrl = document.getElementById('custom-source-url').value.trim();
+      if (!locName || !aptName || !layoutName) return;
+
+      const bedLabelMap = { 'Studio': 'Studio', '1BR': '1 Bed', '2BR': '2 Beds', '3BR': '3 Beds', 'Ensuite': 'Private Room' };
+      const bedBath = `${bedLabelMap[roomType] || roomType} / ${baths}`;
+      const blueprintMap = { 'Studio': 'studio', '1BR': '1br', '2BR': '2br', '3BR': '3br', 'Ensuite': 'ensuite' };
+
+      const newAptId = 'apt-custom-' + Date.now();
+      const newLayout = {
+        id: 'lay-custom-' + Date.now(),
+        type: roomType,
+        bedBath,
+        name: layoutName,
+        sqft,
+        priceMin,
+        priceMax,
+        blueprint: blueprintMap[roomType] || '2br'
+      };
+
+      if (!Array.isArray(state.customCatalog)) state.customCatalog = [];
+      let existingLoc = state.customCatalog.find(c => c.location.toLowerCase() === locName.toLowerCase());
+      if (!existingLoc) {
+        existingLoc = { location: locName, apartments: [] };
+        state.customCatalog.push(existingLoc);
+      }
+
+      const existingApt = existingLoc.apartments.find(a => a.name.toLowerCase() === aptName.toLowerCase());
+      let targetAptId = newAptId;
+      if (existingApt) {
+        existingApt.layouts.push(newLayout);
+        targetAptId = existingApt.id;
+      } else {
+        existingLoc.apartments.push({
+          id: newAptId,
+          name: aptName,
+          area: 'Custom building',
+          isRealData: false,
+          sourceUrl: sourceUrl,
+          layouts: [newLayout]
+        });
+      }
+
+      state.selectedLocation = locName;
+      state.selectedApartmentId = targetAptId;
+      state.selectedBedBath = bedBath;
+      state.pendingLayoutIds = [];
+      saveState();
+      renderPicker();
+      closeCustomModal();
+      document.getElementById('custom-source-url').value = '';
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      showToast(`Saved ${layoutName} at ${aptName}`);
+    });
+
+    // -----------------------------------------
+    // 8. Theme Engine (System / Light / Dark) & Max Budget
+    // -----------------------------------------
+    const mediaQueryDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+    function applyTheme() {
+      const mode = state.themeMode || 'system';
+      const isDark = mode === 'dark' || (mode === 'system' && mediaQueryDark.matches);
+      document.documentElement.classList.toggle('dark', isDark);
+
+      const iconEl = document.getElementById('theme-icon');
+      const labelEl = document.getElementById('theme-label');
+      if (mode === 'system') {
+        iconEl.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><line x1="8" y1="20" x2="16" y2="20" stroke-linecap="round"/><line x1="12" y1="16" x2="12" y2="20" stroke-linecap="round"/></svg>';
+        labelEl.textContent = 'System';
+      } else if (mode === 'dark') {
+        iconEl.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3a7 7 0 109.79 9.79z"/></svg>';
+        labelEl.textContent = 'Dark';
+      } else {
+        iconEl.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>';
+        labelEl.textContent = 'Light';
+      }
+    }
+
+    document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+      const order = ['system', 'light', 'dark'];
+      const next = order[(order.indexOf(state.themeMode || 'system') + 1) % order.length];
+      state.themeMode = next;
+      saveState();
+      applyTheme();
+      showToast(`Theme: ${next.charAt(0).toUpperCase() + next.slice(1)}`);
+    });
+
+    if (typeof mediaQueryDark.addEventListener === 'function') {
+      mediaQueryDark.addEventListener('change', () => {
+        if ((state.themeMode || 'system') === 'system') applyTheme();
+      });
+    }
+
+    document.getElementById('max-budget-input').addEventListener('input', (e) => {
+      const val = e.target.value.trim();
+      state.maxBudget = val && Number(val) > 0 ? val : '';
+      saveState();
+      document.getElementById('clear-budget-btn').classList.toggle('hidden', !state.maxBudget);
+      renderRooms();
+    });
+
+    document.getElementById('clear-budget-btn').addEventListener('click', () => {
+      state.maxBudget = '';
+      document.getElementById('max-budget-input').value = '';
+      document.getElementById('clear-budget-btn').classList.add('hidden');
+      saveState();
+      renderRooms();
+      showToast('Max budget cleared');
+    });
+
+    // -----------------------------------------
+    // 9. Mobile Bottom Nav & Push Notifications
+    // -----------------------------------------
+    function updatePushStatusUI() {
+      const statusEl = document.getElementById('push-status-text');
+      const headerBtn = document.getElementById('enable-push-btn');
+      if (!('Notification' in window)) {
+        statusEl.textContent = 'Status: Not supported in this preview window (works on Safari/Chrome after installing).';
+        headerBtn.textContent = 'Push Info';
+        return;
+      }
+      const perm = Notification.permission;
+      if (perm === 'granted') {
+        statusEl.textContent = 'Status: Enabled — push alerts are ready!';
+        headerBtn.textContent = 'Push On';
+      } else if (perm === 'denied') {
+        statusEl.textContent = 'Status: Blocked in browser settings.';
+        headerBtn.textContent = 'Push Blocked';
+      } else {
+        statusEl.textContent = 'Status: Not enabled yet — tap below to allow alerts.';
+        headerBtn.textContent = 'Enable Push';
+      }
+    }
+
+    function requestPushPermission() {
+      if (!('Notification' in window)) {
+        openMobileSetup();
+        showToast('Use the ntfy phone setup for real push alerts');
+        return;
+      }
+      try {
+        Notification.requestPermission().then((perm) => {
+          updatePushStatusUI();
+          if (perm === 'granted') {
+            fireBrowserPush('RoomDrop Ready', 'You will get alerts when watched layouts drop!');
+            showToast('Push notifications enabled!');
+          } else {
+            showToast('Push permission not granted');
+          }
+        }).catch(() => {
+          openMobileSetup();
+          showToast('Open Push Setup to connect your phone');
+        });
+      } catch (e) {
+        openMobileSetup();
+      }
+    }
+
+    function fireBrowserPush(title, body) {
+      if (!state.notifyEnabled) return;
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification(title, { body });
+        } catch (e) {
+          // Ignore sandboxed notification restrictions
+        }
+      }
+    }
+
+    const mobileModal = document.getElementById('mobile-setup-modal');
+    function openMobileSetup() {
+      document.getElementById('ntfy-topic-input').value = state.ntfyTopic || 'roomdrop-rvr-alerts';
+      updatePushStatusUI();
+      mobileModal.classList.remove('hidden');
+    }
+    function closeMobileSetup() {
+      mobileModal.classList.add('hidden');
+    }
+
+    document.getElementById('open-mobile-setup-btn').addEventListener('click', openMobileSetup);
+    document.getElementById('nav-mobile-setup-btn').addEventListener('click', openMobileSetup);
+    document.getElementById('close-mobile-setup-btn').addEventListener('click', closeMobileSetup);
+    mobileModal.addEventListener('click', (e) => {
+      if (e.target === mobileModal) closeMobileSetup();
+    });
+
+    document.getElementById('enable-push-btn').addEventListener('click', requestPushPermission);
+    document.getElementById('modal-enable-push-btn').addEventListener('click', requestPushPermission);
+
+    document.getElementById('ntfy-topic-input').addEventListener('input', (e) => {
+      state.ntfyTopic = e.target.value.trim();
+      saveState();
+    });
+
+    document.getElementById('copy-ntfy-btn').addEventListener('click', () => {
+      const topic = (state.ntfyTopic || 'roomdrop-rvr-alerts').replace(/[^a-zA-Z0-9_-]/g, '');
+      const cmd = `curl -d "New RVR room released! Check https://map.liveatrvr.com/floorplans" https://ntfy.sh/${topic}`;
+      const fallbackCopy = () => {
+        const ta = document.createElement('textarea');
+        ta.value = cmd;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (err) {}
+        document.body.removeChild(ta);
+        showToast('Copied ntfy push command!');
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(cmd).then(() => showToast('Copied ntfy push command!')).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+    });
+
+    // Bottom Nav scrolling + active state
+    document.querySelectorAll('[data-nav-target]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.getAttribute('data-nav-target');
+        const el = document.getElementById(targetId);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document.querySelectorAll('[data-nav-target]').forEach(b => {
+          b.className = b === btn
+            ? 'flex flex-col items-center justify-center gap-1 text-indigo-600 font-semibold text-[11px] border-t-2 border-indigo-600 cursor-pointer transition-colors'
+            : 'flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-indigo-600 font-medium text-[11px] border-t-2 border-transparent cursor-pointer transition-colors';
+        });
+      });
+    });
+
+    // -----------------------------------------
+    // 10. Outside-List Search & One-Tap GitHub Auto-Fetch Issue
+    // -----------------------------------------
+    let activeSearchController = null;
+    let searchCancelled = false;
+
+    const searchStatusBar = document.getElementById('apt-search-status');
+    const searchStatusText = document.getElementById('apt-search-status-text');
+    const outsideResultsBox = document.getElementById('outside-apt-results');
+
+    function stopActiveSearch(message) {
+      searchCancelled = true;
+      if (activeSearchController) {
+        try { activeSearchController.abort(); } catch (e) {}
+        activeSearchController = null;
+      }
+      searchStatusBar.classList.add('hidden');
+      if (message) showToast(message);
+    }
+
+    document.getElementById('interrupt-search-btn').addEventListener('click', () => {
+      stopActiveSearch('Search interrupted');
+    });
+
+    async function runOutsideApartmentSearch() {
+      const q = document.getElementById('outside-apt-input').value.trim();
+      if (!q) {
+        openCustomModal('');
+        return;
+      }
+
+      stopActiveSearch('');
+      searchCancelled = false;
+      activeSearchController = new AbortController();
+      outsideResultsBox.classList.add('hidden');
+      outsideResultsBox.innerHTML = '';
+      searchStatusText.textContent = `Searching for "${q}" in ${state.selectedLocation}...`;
+      searchStatusBar.classList.remove('hidden');
+
+      const candidates = [];
+      const seenNames = new Set();
+
+      // 1) Check built-in + saved catalog matches
+      const qLow = q.toLowerCase();
+      getFullCatalog().forEach(entry => {
+        entry.apartments.forEach(apt => {
+          if (`${apt.name} ${apt.area || ''}`.toLowerCase().includes(qLow)) {
+            const key = apt.name.toLowerCase();
+            if (!seenNames.has(key)) {
+              seenNames.add(key);
+              candidates.push({
+                name: apt.name,
+                subtitle: `${entry.location} · ${apt.area || 'Saved listing'}`,
+                location: entry.location,
+                existingApt: apt,
+                sourceUrl: apt.sourceUrl || ''
+              });
+            }
+          }
+        });
+      });
+
+      // 2) Live OpenStreetMap Nominatim search for real buildings (free, CORS-enabled)
+      try {
+        const queryStr = encodeURIComponent(`${q} ${state.selectedLocation}`);
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=6&q=${queryStr}`;
+        const resp = await fetch(url, {
+          signal: activeSearchController.signal,
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!searchCancelled && resp.ok) {
+          const data = await resp.json();
+          if (Array.isArray(data)) {
+            data.forEach(item => {
+              const display = (item.display_name || '').split(',');
+              const shortName = (item.name || display[0] || q).trim();
+              const sub = display.slice(1, 3).join(',').trim() || state.selectedLocation;
+              const key = shortName.toLowerCase();
+              if (!seenNames.has(key)) {
+                seenNames.add(key);
+                candidates.push({
+                  name: shortName,
+                  subtitle: `${sub} · Live match`,
+                  location: state.selectedLocation,
+                  existingApt: null,
+                  sourceUrl: `https://www.google.com/search?q=${encodeURIComponent(shortName + ' ' + state.selectedLocation + ' floor plans')}`
+                });
+              }
+            });
+          }
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        // Network/preview blocked — fall through gracefully to local/manual options
+      }
+
+      if (searchCancelled) return;
+      searchStatusBar.classList.add('hidden');
+      activeSearchController = null;
+
+      // Render possible options for the user to pick
+      const rows = candidates.map((c, idx) => `
+        <button type="button" data-candidate-idx="${idx}" class="w-full text-left px-3.5 py-2.5 hover:bg-indigo-50 flex items-center justify-between gap-2 cursor-pointer transition">
+          <div class="min-w-0">
+            <p class="text-xs sm:text-sm font-semibold text-slate-900 truncate">${escapeHtml(c.name)}</p>
+            <p class="text-[11px] text-slate-500 truncate">${escapeHtml(c.subtitle)}</p>
+          </div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${c.existingApt ? 'bg-emerald-100 text-emerald-700' : 'bg-indigo-50 text-indigo-700'} shrink-0">
+            ${c.existingApt ? 'Floor plans ready' : 'Fetch plans'}
+          </span>
+        </button>`);
+
+      rows.push(`
+        <button type="button" id="candidate-manual-add" class="w-full text-left px-3.5 py-2.5 bg-slate-50 hover:bg-emerald-50 text-emerald-700 text-xs font-semibold cursor-pointer">
+          + Add "${escapeHtml(q)}" manually with custom floor-plan URL
+        </button>`);
+
+      outsideResultsBox.innerHTML = rows.join('');
+      outsideResultsBox.classList.remove('hidden');
+
+      outsideResultsBox.querySelectorAll('[data-candidate-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const picked = candidates[Number(btn.getAttribute('data-candidate-idx'))];
+          fetchFloorPlansForCandidate(picked);
+        });
+      });
+
+      const manualBtn = document.getElementById('candidate-manual-add');
+      if (manualBtn) {
+        manualBtn.addEventListener('click', () => {
+          outsideResultsBox.classList.add('hidden');
+          openCustomModal(q);
+        });
+      }
+    }
+
+    async function fetchFloorPlansForCandidate(candidate) {
+      outsideResultsBox.classList.add('hidden');
+      searchCancelled = false;
+      searchStatusText.textContent = `Fetching floor plans for ${candidate.name}...`;
+      searchStatusBar.classList.remove('hidden');
+
+      // Short visual fetch step so the user can see progress or tap Interrupt
+      await new Promise(resolve => setTimeout(resolve, 750));
+      if (searchCancelled) return;
+      searchStatusBar.classList.add('hidden');
+
+      if (candidate.existingApt) {
+        state.selectedLocation = candidate.location;
+        state.selectedApartmentId = candidate.existingApt.id;
+        state.selectedBedBath = 'All';
+        state.pendingLayoutIds = [];
+        saveState();
+        renderPicker();
+        showToast(`Loaded ${candidate.existingApt.layouts.length} layout(s) for ${candidate.name}`);
+        const target = document.getElementById('bedbath-section');
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+
+      // Create apartment entry with starter bed/bath layouts + direct floor-plan search link
+      const stamp = Date.now();
+      const newApt = {
+        id: `live-apt-${stamp}`,
+        name: candidate.name,
+        area: candidate.subtitle.replace(' · Live match', ''),
+        isRealData: false,
+        sourceUrl: candidate.sourceUrl,
+        layouts: [
+          { id: `live-l-${stamp}-s`, type: 'Studio', bedBath: 'Studio / 1 Bath', name: 'Studio (verify on site)', sqft: 500, priceMin: 2000, priceMax: 2500, blueprint: 'studio' },
+          { id: `live-l-${stamp}-1`, type: '1BR', bedBath: '1 Bed / 1 Bath', name: '1BR (verify on site)', sqft: 720, priceMin: 2500, priceMax: 3100, blueprint: '1br' },
+          { id: `live-l-${stamp}-2`, type: '2BR', bedBath: '2 Beds / 2 Baths', name: '2BR (verify on site)', sqft: 1080, priceMin: 3300, priceMax: 4100, blueprint: '2br' }
+        ]
+      };
+
+      const targetLoc = state.selectedLocation || `${(candidate.subtitle || 'Custom').split(',')[0].trim() || 'Custom'}, NJ`;
+      state.selectedLocation = targetLoc;
+      if (!Array.isArray(state.customCatalog)) state.customCatalog = [];
+      let locEntry = state.customCatalog.find(c => c.location.toLowerCase() === targetLoc.toLowerCase());
+      if (!locEntry) {
+        locEntry = { location: targetLoc, apartments: [] };
+        state.customCatalog.push(locEntry);
+      }
+      locEntry.apartments.push(newApt);
+      state.selectedApartmentId = newApt.id;
+      state.selectedBedBath = 'All';
+      state.pendingLayoutIds = [];
+      if (!state.aptVisibleLimits || typeof state.aptVisibleLimits !== 'object') {
+        state.aptVisibleLimits = {};
+      }
+      const updatedLoc = getLocationObj();
+      if (updatedLoc) {
+        state.aptVisibleLimits[targetLoc] = Math.max(Number(state.aptVisibleLimits[targetLoc]) || 3, updatedLoc.apartments.length);
+        state.aptVisibleLimit = state.aptVisibleLimits[targetLoc];
+      }
+      saveState();
+      renderPicker();
+      showToast(`Loaded ${newApt.layouts.length} starter floor plans for ${candidate.name}`);
+      const target = document.getElementById('bedbath-section');
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    document.getElementById('outside-apt-btn').addEventListener('click', runOutsideApartmentSearch);
+
+    document.getElementById('outside-apt-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('outside-apt-btn').click();
+      }
+    });
+
+    document.getElementById('save-and-github-btn').addEventListener('click', () => {
+      const locName = document.getElementById('custom-location').value.trim() || state.selectedLocation;
+      const aptName = document.getElementById('custom-apt-name').value.trim();
+      const url = document.getElementById('custom-source-url').value.trim();
+      if (!aptName) {
+        showToast('Enter an apartment name first');
+        document.getElementById('custom-apt-name').focus();
+        return;
+      }
+      // Also save locally via the existing submit handler
+      const form = document.getElementById('custom-apt-form');
+      if (form.checkValidity()) {
+        form.requestSubmit();
+      }
+      const title = encodeURIComponent(`Add apartment: ${aptName} (${locName})`);
+      const body = encodeURIComponent(
+        `Apartment: ${aptName}\nLocation: ${locName}\nFloor-plan URL: ${url || '(paste link here)'}\n\nAdded from RoomDrop mobile app.`
+      );
+      window.open(`https://github.com/niupoyao-gg/Roomdrop/issues/new?title=${title}&body=${body}`, '_blank', 'noopener,noreferrer');
+      showToast('Opening GitHub Issue — tap Submit to add!');
+    });
+
+    // -----------------------------------------
+    // 11. US States -> Auto-Download Cities & Search
+    // -----------------------------------------
+    const US_STATES = [
+      ['Alabama', 'AL'], ['Alaska', 'AK'], ['Arizona', 'AZ'], ['Arkansas', 'AR'],
+      ['California', 'CA'], ['Colorado', 'CO'], ['Connecticut', 'CT'], ['Delaware', 'DE'],
+      ['District of Columbia', 'DC'], ['Florida', 'FL'], ['Georgia', 'GA'], ['Hawaii', 'HI'],
+      ['Idaho', 'ID'], ['Illinois', 'IL'], ['Indiana', 'IN'], ['Iowa', 'IA'],
+      ['Kansas', 'KS'], ['Kentucky', 'KY'], ['Louisiana', 'LA'], ['Maine', 'ME'],
+      ['Maryland', 'MD'], ['Massachusetts', 'MA'], ['Michigan', 'MI'], ['Minnesota', 'MN'],
+      ['Mississippi', 'MS'], ['Missouri', 'MO'], ['Montana', 'MT'], ['Nebraska', 'NE'],
+      ['Nevada', 'NV'], ['New Hampshire', 'NH'], ['New Jersey', 'NJ'], ['New Mexico', 'NM'],
+      ['New York', 'NY'], ['North Carolina', 'NC'], ['North Dakota', 'ND'], ['Ohio', 'OH'],
+      ['Oklahoma', 'OK'], ['Oregon', 'OR'], ['Pennsylvania', 'PA'], ['Rhode Island', 'RI'],
+      ['South Carolina', 'SC'], ['South Dakota', 'SD'], ['Tennessee', 'TN'], ['Texas', 'TX'],
+      ['Utah', 'UT'], ['Vermont', 'VT'], ['Virginia', 'VA'], ['Washington', 'WA'],
+      ['West Virginia', 'WV'], ['Wisconsin', 'WI'], ['Wyoming', 'WY']
+    ];
+
+    const FALLBACK_CITIES = {
+      'New Jersey': ['Secaucus', 'Linden', 'Jersey City', 'Hoboken', 'Newark', 'Elizabeth', 'Bayonne', 'Union City', 'North Bergen', 'Weehawken', 'Fort Lee', 'Edgewater', 'Montclair', 'Morristown', 'Princeton', 'New Brunswick', 'Edison', 'Woodbridge'],
+      'New York': ['New York', 'Brooklyn', 'Queens', 'Bronx', 'Staten Island', 'Long Island City', 'Astoria', 'Flushing', 'White Plains', 'Yonkers', 'New Rochelle', 'Buffalo', 'Rochester', 'Albany', 'Syracuse']
+    };
+
+    function getStateAbbr(stateName) {
+      const hit = US_STATES.find(pair => pair[0] === stateName);
+      return hit ? hit[1] : '';
+    }
+
+    function initStateDropdown() {
+      const sel = document.getElementById('state-select');
+      sel.innerHTML = US_STATES.map(([name, abbr]) =>
+        `<option value="${escapeHtml(name)}">${escapeHtml(name)} (${abbr})</option>`
+      ).join('');
+      sel.value = state.selectedState || 'New Jersey';
+    }
+
+    async function loadCitiesForState(stateName) {
+      const statusEl = document.getElementById('state-cities-status');
+      if (state.stateCitiesCache && Array.isArray(state.stateCitiesCache[stateName]) && state.stateCitiesCache[stateName].length > 0) {
+        statusEl.textContent = `${state.stateCitiesCache[stateName].length} cities ready in ${stateName}`;
+        return state.stateCitiesCache[stateName];
+      }
+
+      statusEl.textContent = `Downloading cities in ${stateName}...`;
+      try {
+        const resp = await fetch('https://countriesnow.space/api/v0.1/countries/state/cities', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ country: 'United States', state: stateName })
+        });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const json = await resp.json();
+        if (json && Array.isArray(json.data) && json.data.length > 0) {
+          const sorted = [...new Set(json.data)].sort((a, b) => a.localeCompare(b));
+          if (!state.stateCitiesCache) state.stateCitiesCache = {};
+          state.stateCitiesCache[stateName] = sorted;
+          saveState();
+          statusEl.textContent = `Downloaded ${sorted.length} cities in ${stateName}`;
+          return sorted;
+        }
+        throw new Error('Empty list');
+      } catch (err) {
+        const fallback = FALLBACK_CITIES[stateName] || [];
+        statusEl.textContent = fallback.length
+          ? `Showing ${fallback.length} starter cities in ${stateName} (live download unavailable)`
+          : `Couldn't download cities — type any city name to add it`;
+        return fallback;
+      }
+    }
+
+    const citySearchInput = document.getElementById('city-search-input');
+    const citySearchResults = document.getElementById('city-search-results');
+
+    async function renderCityMatches(rawQuery) {
+      const q = rawQuery.trim().toLowerCase();
+      if (!q) {
+        citySearchResults.classList.add('hidden');
+        citySearchResults.innerHTML = '';
+        return;
+      }
+
+      const stateName = state.selectedState || 'New Jersey';
+      const abbr = getStateAbbr(stateName);
+      const cities = (state.stateCitiesCache && state.stateCitiesCache[stateName])
+        || FALLBACK_CITIES[stateName]
+        || [];
+
+      const matches = cities.filter(c => c.toLowerCase().includes(q)).slice(0, 25);
+      const items = matches.map(city => {
+        const label = abbr ? `${city}, ${abbr}` : city;
+        return `
+          <button type="button" data-choose-city="${escapeHtml(label)}" data-city-display="${escapeHtml(city)}" class="w-full text-left px-3.5 py-2 hover:bg-indigo-50 text-xs sm:text-sm font-medium text-slate-800 flex items-center justify-between cursor-pointer">
+            <span>${highlightMatch(city, rawQuery.trim())}</span>
+          </button>`;
+      });
+
+      const customCity = rawQuery.trim();
+      const customLabel = abbr ? `${customCity}, ${abbr}` : customCity;
+      items.push(`
+        <button type="button" data-choose-city="${escapeHtml(customLabel)}" data-city-display="${escapeHtml(customCity)}" class="w-full text-left px-3.5 py-2.5 bg-slate-50 hover:bg-emerald-50 text-emerald-700 text-xs font-semibold cursor-pointer">
+          + Use "${escapeHtml(customCity)}" anyway
+        </button>`);
+
+      citySearchResults.innerHTML = items.join('');
+      citySearchResults.classList.remove('hidden');
+
+      citySearchResults.querySelectorAll('[data-choose-city]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const chosenLocation = btn.getAttribute('data-choose-city');
+          const cityDisplay = btn.getAttribute('data-city-display') || chosenLocation.split(',')[0].trim();
+          citySearchResults.classList.add('hidden');
+          citySearchInput.value = cityDisplay;
+          state.selectedLocation = chosenLocation;
+
+          const full = getFullCatalog();
+          const existing = full.find(e => e.location.toLowerCase() === chosenLocation.toLowerCase());
+          if (existing && existing.apartments.length > 0) {
+            state.selectedApartmentId = existing.apartments[0].id;
+            state.selectedBedBath = getBedBathOptions(existing.apartments[0])[0] || 'All';
+            state.pendingLayoutIds = [];
+            saveState();
+            renderPicker();
+            showToast(`Loaded ${existing.apartments.length} apartment(s) in ${chosenLocation}`);
+          } else {
+            // Auto-prepare 3 starter apartments for the picked city
+            const cityOnly = chosenLocation.split(',')[0].trim();
+            const stamp = Date.now();
+            const starterApts = [
+              {
+                id: `auto-${stamp}-1`,
+                name: `${cityOnly} Commons`,
+                area: `Central ${cityOnly} (starter option)`,
+                isRealData: false,
+                sourceUrl: `https://www.apartments.com/`,
+                layouts: [
+                  { id: `auto-l-${stamp}-1a`, type: 'Studio', bedBath: 'Studio / 1 Bath', name: 'Studio Plan', sqft: 500, priceMin: 1700, priceMax: 2100, blueprint: 'studio' },
+                  { id: `auto-l-${stamp}-1b`, type: '1BR', bedBath: '1 Bed / 1 Bath', name: '1BR Plan A', sqft: 720, priceMin: 2100, priceMax: 2600, blueprint: '1br' },
+                  { id: `auto-l-${stamp}-1c`, type: '2BR', bedBath: '2 Beds / 2 Baths', name: '2BR Plan B', sqft: 1050, priceMin: 2800, priceMax: 3400, blueprint: '2br' }
+                ]
+              },
+              {
+                id: `auto-${stamp}-2`,
+                name: `${cityOnly} Station Lofts`,
+                area: `Transit area (starter option)`,
+                isRealData: false,
+                sourceUrl: `https://www.apartments.com/`,
+                layouts: [
+                  { id: `auto-l-${stamp}-2a`, type: '1BR', bedBath: '1 Bed / 1 Bath', name: 'Loft 1A', sqft: 740, priceMin: 2200, priceMax: 2700, blueprint: '1br' },
+                  { id: `auto-l-${stamp}-2b`, type: '2BR', bedBath: '2 Beds / 2 Baths', name: 'Loft 2A', sqft: 1100, priceMin: 3000, priceMax: 3600, blueprint: '2br' }
+                ]
+              },
+              {
+                id: `auto-${stamp}-3`,
+                name: `${cityOnly} Park Residences`,
+                area: `Residential district (starter option)`,
+                isRealData: false,
+                sourceUrl: `https://www.apartments.com/`,
+                layouts: [
+                  { id: `auto-l-${stamp}-3a`, type: '1BR', bedBath: '1 Bed / 1 Bath', name: 'Park 1B', sqft: 700, priceMin: 1950, priceMax: 2450, blueprint: '1br' },
+                  { id: `auto-l-${stamp}-3b`, type: '2BR', bedBath: '2 Beds / 2 Baths', name: 'Park Corner 2B', sqft: 1080, priceMin: 2750, priceMax: 3350, blueprint: '2br' }
+                ]
+              }
+            ];
+            if (!Array.isArray(state.customCatalog)) state.customCatalog = [];
+            state.customCatalog.push({ location: chosenLocation, apartments: starterApts });
+            state.selectedApartmentId = starterApts[0].id;
+            state.selectedBedBath = getBedBathOptions(starterApts[0])[0] || 'All';
+            state.pendingLayoutIds = [];
+            saveState();
+            renderPicker();
+            showToast(`Prepared 3 apartments in ${chosenLocation}`);
+          }
+        });
+      });
+    }
+
+    document.getElementById('state-select').addEventListener('change', (e) => {
+      state.selectedState = e.target.value;
+      saveState();
+      citySearchInput.value = '';
+      citySearchResults.classList.add('hidden');
+      loadCitiesForState(state.selectedState);
+    });
+
+    citySearchInput.addEventListener('input', (e) => renderCityMatches(e.target.value));
+    citySearchInput.addEventListener('focus', () => {
+      if (citySearchInput.value.trim()) renderCityMatches(citySearchInput.value);
+    });
+    document.addEventListener('click', (e) => {
+      if (!citySearchResults.contains(e.target) && e.target !== citySearchInput) {
+        citySearchResults.classList.add('hidden');
+      }
+    });
+
+    // -----------------------------------------
+    // 12. Clear Custom, Clear All Saved & Real Fetch (+5)
+    // -----------------------------------------
+    document.getElementById('clear-custom-apts-btn').addEventListener('click', () => {
+      const hadCustom = Array.isArray(state.customCatalog) && state.customCatalog.length > 0;
+      if (!hadCustom) {
+        showToast('No custom apartments to clear');
+        return;
+      }
+      state.customCatalog = [];
+      state.aptVisibleLimit = 3;
+      state.aptVisibleLimits = {};
+
+      const builtInLoc = CATALOG.find(c => c.location.toLowerCase() === (state.selectedLocation || '').toLowerCase()) || CATALOG[0];
+      state.selectedLocation = builtInLoc.location;
+      const builtInApt = builtInLoc.apartments.find(a => a.id === state.selectedApartmentId) || builtInLoc.apartments[0];
+      state.selectedApartmentId = builtInApt.id;
+      state.selectedBedBath = getBedBathOptions(builtInApt)[0] || 'All';
+      state.pendingLayoutIds = [];
+
+      const validLayoutIds = new Set(CATALOG.flatMap(c => c.apartments.flatMap(a => a.layouts.map(l => l.id))));
+      state.watches = state.watches.filter(w => validLayoutIds.has(w.layoutId));
+
+      saveState();
+      render();
+      showToast('Cleared custom apartments');
+    });
+
+    document.getElementById('clear-all-saved-btn').addEventListener('click', () => {
+      state.hideBuiltInLocations = true;
+      state.customCatalog = [];
+      state.watches = [];
+      state.rooms = [];
+      state.pendingLayoutIds = [];
+      state.aptVisibleLimit = 3;
+      state.aptVisibleLimits = {};
+      state.seenOsmIds = {};
+      state.fetchQueryIndex = {};
+      state.lastCheckedAt = null;
+      state.selectedLocation = '';
+      state.selectedApartmentId = '';
+      state.selectedBedBath = 'All';
+      saveState();
+      document.getElementById('alert-banner').classList.add('hidden');
+      const cityBox = document.getElementById('city-search-input');
+      if (cityBox) cityBox.value = '';
+      render();
+      showToast('Cleared all saved locations, apartments, watches, and alerts');
+    });
+
+    const OSM_APARTMENT_QUERIES = [
+      (loc) => `apartments in ${loc}`,
+      (loc) => `apartment building ${loc}`,
+      (loc) => `residences ${loc}`,
+      (loc) => `lofts ${loc}`,
+      (loc) => `towers ${loc}`,
+      (loc) => `commons ${loc}`,
+      (loc) => `plaza apartments ${loc}`,
+      (loc) => `condominium ${loc}`,
+      (loc) => `housing ${loc}`,
+      (loc) => `court apartments ${loc}`
+    ];
+
+    document.getElementById('load-more-apts-btn').addEventListener('click', async () => {
+      const loadMoreBtn = document.getElementById('load-more-apts-btn');
+      if (loadMoreBtn.disabled) return;
+
+      const loc = getLocationObj();
+      if (!loc) {
+        showToast('Pick a state & city first');
+        return;
+      }
+
+      if (!state.aptVisibleLimits || typeof state.aptVisibleLimits !== 'object') {
+        state.aptVisibleLimits = {};
+      }
+      const currentLimit = Number(state.aptVisibleLimits[loc.location]) || Number(state.aptVisibleLimit) || 3;
+      const targetLimit = currentLimit + 5;
+
+      // Always reveal hidden apartments first before calling the network (appends to current list)
+      if (loc.apartments.length > currentLimit) {
+        state.aptVisibleLimits[loc.location] = targetLimit;
+        state.aptVisibleLimit = targetLimit;
+        saveState();
+        renderApartments();
+        showToast(`Showing ${Math.min(loc.apartments.length, targetLimit)} of ${loc.apartments.length} apartments in ${loc.location}`);
+        return;
+      }
+
+      // Real multi-query fetch from OpenStreetMap Nominatim excluding seen places/names
+      stopActiveSearch('');
+      searchCancelled = false;
+      activeSearchController = new AbortController();
+      loadMoreBtn.disabled = true;
+      searchStatusText.textContent = `Fetching 5 new unique apartments in ${loc.location}...`;
+      searchStatusBar.classList.remove('hidden');
+
+      if (!state.seenOsmIds) state.seenOsmIds = {};
+      if (!Array.isArray(state.seenOsmIds[loc.location])) state.seenOsmIds[loc.location] = [];
+      const seenPlaceIds = new Set(state.seenOsmIds[loc.location]);
+
+      const normalizeName = (str) => (str || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const existingNames = new Set(loc.apartments.map(a => normalizeName(a.name)));
+      const existingCount = loc.apartments.length;
+      const newlyFetched = [];
+
+      if (!state.fetchQueryIndex) state.fetchQueryIndex = {};
+      let startIdx = Number(state.fetchQueryIndex[loc.location]) || 0;
+
+      try {
+        for (let attempt = 0; attempt < OSM_APARTMENT_QUERIES.length && newlyFetched.length < 5; attempt++) {
+          if (searchCancelled) return;
+          const qIdx = (startIdx + attempt) % OSM_APARTMENT_QUERIES.length;
+          const queryText = OSM_APARTMENT_QUERIES[qIdx](loc.location);
+          const excludeParam = seenPlaceIds.size > 0
+            ? `&exclude_place_ids=${encodeURIComponent([...seenPlaceIds].slice(-80).join(','))}`
+            : '';
+          const url = `https://nominatim.openstreetmap.org/search?format=json&limit=40&addressdetails=1&q=${encodeURIComponent(queryText)}${excludeParam}`;
+
+          const resp = await fetch(url, {
+            signal: activeSearchController.signal,
+            headers: { 'Accept': 'application/json' }
+          });
+          if (!resp.ok) continue;
+          const data = await resp.json();
+          if (!Array.isArray(data)) continue;
+
+          const stamp = Date.now();
+          for (const item of data) {
+            if (newlyFetched.length >= 5) break;
+            if (item.place_id) seenPlaceIds.add(String(item.place_id));
+
+            const parts = (item.display_name || '').split(',');
+            const rawName = (item.name || parts[0] || '').trim();
+            const norm = normalizeName(rawName);
+            if (!rawName || norm.length < 2 || existingNames.has(norm)) continue;
+
+            // Avoid adding bare city/state names as apartment names
+            const cityNorm = normalizeName(loc.location.split(',')[0]);
+            if (norm === cityNorm) continue;
+
+            existingNames.add(norm);
+            const area = parts.slice(1, 3).join(',').trim() || loc.location;
+            const idx = newlyFetched.length;
+            newlyFetched.push({
+              id: `osm-${stamp}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+              name: rawName,
+              area,
+              isRealData: false,
+              isFetchedFromOsm: true,
+              sourceUrl: `https://www.google.com/search?q=${encodeURIComponent(rawName + ' ' + loc.location + ' floor plans')}`,
+              layouts: [
+                { id: `osm-l-${stamp}-${idx}-s`, type: 'Studio', bedBath: 'Studio / 1 Bath', name: 'Studio (check site)', sqft: 500, priceMin: 2000, priceMax: 2500, blueprint: 'studio' },
+                { id: `osm-l-${stamp}-${idx}-1`, type: '1BR', bedBath: '1 Bed / 1 Bath', name: '1BR (check site)', sqft: 720, priceMin: 2400, priceMax: 3000, blueprint: '1br' },
+                { id: `osm-l-${stamp}-${idx}-2`, type: '2BR', bedBath: '2 Beds / 2 Baths', name: '2BR (check site)', sqft: 1050, priceMin: 3100, priceMax: 3900, blueprint: '2br' }
+              ]
+            });
+          }
+
+          state.fetchQueryIndex[loc.location] = (qIdx + 1) % OSM_APARTMENT_QUERIES.length;
+          // Brief polite pause between Nominatim requests
+          if (newlyFetched.length < 5 && attempt < OSM_APARTMENT_QUERIES.length - 1) {
+            searchStatusText.textContent = `Found ${newlyFetched.length}/5 new — searching more listings in ${loc.location}...`;
+            await new Promise(r => setTimeout(r, 350));
+          }
+        }
+
+        if (searchCancelled) return;
+        state.seenOsmIds[loc.location] = [...seenPlaceIds];
+
+        if (newlyFetched.length === 0) {
+          saveState();
+          showToast(`No more unique apartments found for ${loc.location}`);
+          return;
+        }
+
+        if (!Array.isArray(state.customCatalog)) state.customCatalog = [];
+        let customEntry = state.customCatalog.find(c => c.location.toLowerCase() === loc.location.toLowerCase());
+        if (!customEntry) {
+          customEntry = { location: loc.location, apartments: [] };
+          state.customCatalog.push(customEntry);
+        }
+        // Strictly append to the existing list without replacing any current apartments
+        customEntry.apartments = customEntry.apartments.concat(newlyFetched);
+        const newTotal = existingCount + newlyFetched.length;
+        state.aptVisibleLimits[loc.location] = newTotal;
+        state.aptVisibleLimit = newTotal;
+        saveState();
+        renderLocations();
+        renderApartments();
+        showToast(`Added ${newlyFetched.length} new apartment${newlyFetched.length === 1 ? '' : 's'} (now ${newTotal} total in ${loc.location})`);
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        showToast('Live fetch unavailable right now — try searching by name');
+      } finally {
+        searchStatusBar.classList.add('hidden');
+        activeSearchController = null;
+        loadMoreBtn.disabled = false;
+      }
+    });
+
+    // -----------------------------------------
+    // 13. One-Tap Save Plan to GitHub API
+    // -----------------------------------------
+    const ghRepoInput = document.getElementById('gh-repo-input');
+    const ghTokenInput = document.getElementById('gh-token-input');
+    const savePlanBtn = document.getElementById('save-plan-btn');
+    const savePlanStatus = document.getElementById('save-plan-status');
+    const savePlanCronPreview = document.getElementById('save-plan-cron-preview');
+
+    function toUtcHourMin(timeStr) {
+      const [hh, mm] = (timeStr || '09:00').split(':').map(n => parseInt(n, 10) || 0);
+      const d = new Date();
+      d.setHours(hh, mm, 0, 0);
+      return { hour: d.getUTCHours(), minute: d.getUTCMinutes() };
+    }
+
+    function buildCronFromState() {
+      const freq = String(state.checkFrequency || 'daily');
+      if (freq === '5' || freq === '5m') return '*/5 * * * *';
+      if (freq === '15' || freq === '15m') return '*/15 * * * *';
+      if (freq === '30' || freq === '30m') return '*/30 * * * *';
+      if (freq === '60' || freq === '1h') return '0 * * * *';
+
+      if (freq === 'daily') {
+        const times = (Array.isArray(state.dailyTimes) && state.dailyTimes.length) ? state.dailyTimes : ['09:00', '18:00'];
+        const utc = times.map(toUtcHourMin);
+        const mins = [...new Set(utc.map(t => t.minute))].sort((a, b) => a - b);
+        const hours = [...new Set(utc.map(t => t.hour))].sort((a, b) => a - b);
+        return `${mins[0] || 0} ${hours.join(',')} * * *`;
+      }
+
+      if (freq === 'weekly') {
+        const dayMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+        const days = (Array.isArray(state.weeklyDays) && state.weeklyDays.length)
+          ? state.weeklyDays.map(d => dayMap[d]).filter(n => n !== undefined).sort((a, b) => a - b)
+          : [1, 3, 5];
+        const times = (Array.isArray(state.weeklyTimes) && state.weeklyTimes.length) ? state.weeklyTimes : ['09:00', '18:00'];
+        const utc = times.map(toUtcHourMin);
+        const mins = [...new Set(utc.map(t => t.minute))].sort((a, b) => a - b);
+        const hours = [...new Set(utc.map(t => t.hour))].sort((a, b) => a - b);
+        return `${mins[0] || 0} ${hours.join(',')} * * ${days.join(',')}`;
+      }
+
+      return '0 14,23 * * *';
+    }
+
+    function updateCronPreview() {
+      if (!savePlanCronPreview) return;
+      savePlanCronPreview.textContent = `cron: ${buildCronFromState()} (UTC)`;
+    }
+
+    function buildWatchlistPayload() {
+      const grouped = new Map();
+      (state.watches || []).forEach(w => {
+        const key = `${(w.apartment || '').toLowerCase()}|${(w.location || '').toLowerCase()}`;
+        if (!grouped.has(key)) {
+          grouped.set(key, {
+            apartment: w.apartment || 'Apartment',
+            location: w.location || '',
+            url: w.sourceUrl || getSourceUrlForItem(w) || 'https://map.liveatrvr.com/floorplans',
+            layouts: []
+          });
+        }
+        const entry = grouped.get(key);
+        const layoutName = w.layoutName || w.name || '';
+        if (layoutName && !entry.layouts.includes(layoutName)) {
+          entry.layouts.push(layoutName);
+        }
+      });
+
+      return {
+        updatedAt: new Date().toISOString(),
+        notifyMode: (state.notifyMode === 'every_check') ? 'every_check' : 'new_only',
+        maxBudget: state.maxBudget ? Number(state.maxBudget) : null,
+        schedule: {
+          frequency: String(state.checkFrequency || 'daily'),
+          cronUtc: buildCronFromState(),
+          dailyTimes: state.dailyTimes || [],
+          weeklyDays: state.weeklyDays || [],
+          weeklyTimes: state.weeklyTimes || []
+        },
+        targets: [...grouped.values()]
+      };
+    }
+
+    function buildWorkflowYaml(cronExpr) {
+      return [
+        '# Auto-updated by RoomDrop Save Plan button',
+        '# Cron times are in UTC',
+        'name: RoomDrop Room Checker',
+        '',
+        'on:',
+        '  schedule:',
+        `    - cron: '${cronExpr}'`,
+        '  workflow_dispatch:',
+        '',
+        'permissions:',
+        '  contents: write',
+        '',
+        'jobs:',
+        '  check:',
+        '    runs-on: ubuntu-latest',
+        '    steps:',
+        '      - name: Check out repo',
+        '        uses: actions/checkout@v4',
+        '',
+        '      - name: Set up Python',
+        '        uses: actions/setup-python@v5',
+        '        with:',
+        "          python-version: '3.12'",
+        '',
+        '      - name: Run floor-plan check',
+        '        env:',
+        '          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}',
+        '        run: python check_myroom.py',
+        '',
+        '      - name: Save alert history (seen.json)',
+        '        run: |',
+        '          if [ -n "$(git status --porcelain seen.json)" ]; then',
+        '            git config user.name "roomdrop-bot"',
+        '            git config user.email "roomdrop-bot@users.noreply.github.com"',
+        '            git add seen.json',
+        '            git commit -m "Update seen.json"',
+        '            git push',
+        '          fi',
+        ''
+      ].join('\n');
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let binary = '';
+      bytes.forEach(b => { binary += String.fromCharCode(b); });
+      return btoa(binary);
+    }
+
+    async function githubUpsertFile(repo, token, filePath, contentText, commitMessage) {
+      const apiUrl = `https://api.github.com/repos/${repo}/contents/${filePath}`;
+      const headers = {
+        'Authorization': `Bearer ${token}`,
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      };
+      let sha = null;
+      const getResp = await fetch(apiUrl, { headers });
+      if (getResp.ok) {
+        const existing = await getResp.json();
+        sha = existing.sha || null;
+      } else if (getResp.status !== 404) {
+        const errText = await getResp.text();
+        throw new Error(`Could not read ${filePath} (HTTP ${getResp.status}): ${errText.slice(0, 140)}`);
+      }
+
+      const body = {
+        message: commitMessage,
+        content: utf8ToBase64(contentText)
+      };
+      if (sha) body.sha = sha;
+
+      const putResp = await fetch(apiUrl, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify(body)
+      });
+      if (!putResp.ok) {
+        const errText = await putResp.text();
+        throw new Error(`Could not save ${filePath} (HTTP ${putResp.status}): ${errText.slice(0, 160)}`);
+      }
+    }
+
+    if (ghRepoInput) {
+      ghRepoInput.value = state.ghRepo || 'niupoyao-gg/Roomdrop';
+      ghRepoInput.addEventListener('input', (e) => {
+        state.ghRepo = e.target.value.trim();
+        saveState();
+      });
+    }
+    if (ghTokenInput) {
+      ghTokenInput.value = state.ghToken || '';
+      ghTokenInput.addEventListener('input', (e) => {
+        state.ghToken = e.target.value.trim();
+        saveState();
+      });
+    }
+    if (savePlanBtn) {
+      savePlanBtn.addEventListener('click', async () => {
+        const repo = (ghRepoInput.value || '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, '');
+        const token = (ghTokenInput.value || '').trim();
+        if (!repo || !repo.includes('/')) {
+          savePlanStatus.textContent = 'Enter a valid GitHub repo like niupoyao-gg/Roomdrop.';
+          savePlanStatus.className = 'text-[11px] text-rose-600 mt-2';
+          return;
+        }
+        if (!token) {
+          savePlanStatus.textContent = 'Paste your GitHub Personal Access Token first (see steps below).';
+          savePlanStatus.className = 'text-[11px] text-rose-600 mt-2';
+          ghTokenInput.focus();
+          return;
+        }
+
+        const cronExpr = buildCronFromState();
+        updateCronPreview();
+        const watchlistJson = JSON.stringify(buildWatchlistPayload(), null, 2) + '\n';
+        const workflowYaml = buildWorkflowYaml(cronExpr);
+
+        savePlanBtn.disabled = true;
+        savePlanStatus.className = 'text-[11px] text-indigo-600 mt-2';
+        try {
+          savePlanStatus.textContent = 'Saving watchlist.json to GitHub...';
+          await githubUpsertFile(repo, token, 'watchlist.json', watchlistJson, 'Update watchlist.json from RoomDrop app');
+
+          savePlanStatus.textContent = 'Updating .github/workflows/room_checker.yml schedule...';
+          await githubUpsertFile(repo, token, '.github/workflows/room_checker.yml', workflowYaml, `Update room_checker.yml schedule (${cronExpr})`);
+
+          savePlanStatus.className = 'text-[11px] text-emerald-700 font-medium mt-2';
+          savePlanStatus.textContent = `Plan saved! Updated watchlist.json (${(state.watches || []).length} watched layout(s)) and schedule (${cronExpr} UTC).`;
+          showToast('Plan saved to GitHub!');
+        } catch (err) {
+          savePlanStatus.className = 'text-[11px] text-rose-600 mt-2';
+          savePlanStatus.textContent = `Save failed: ${err && err.message ? err.message : 'Check your token permissions (Contents + Workflows: Read and write).'}`;
+        } finally {
+          savePlanBtn.disabled = false;
+        }
+      });
+    }
+
+    // Keep cron preview synced whenever schedule changes
+    const origRenderScheduleBuilder = renderScheduleBuilder;
+    renderScheduleBuilder = function() {
+      origRenderScheduleBuilder();
+      updateCronPreview();
+    };
+    updateCronPreview();
+
+        // Boot
+    initStateDropdown();
+    loadCitiesForState(state.selectedState || 'New Jersey');
+    applyTheme();
+    updatePushStatusUI();
+    render();
+  </script>
+</body>
+</html>
