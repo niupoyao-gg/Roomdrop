@@ -1,0 +1,36 @@
+{
+  "updatedAt": "2026-12-24T08:52:19.104Z",
+  "notifyMode": "every_check",
+  "maxBudget": null,
+  "schedule": {
+    "frequency": "daily",
+    "cronUtc": "0 13,14,21 * * *",
+    "dailyTimes": [
+      "08:05",
+      "09:00",
+      "16:30"
+    ],
+    "weeklyDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+    ],
+    "weeklyTimes": [
+      "09:00",
+      "18:00"
+    ]
+  },
+  "targets": [
+    {
+      "apartment": "Apartment",
+      "location": "Secaucus, NJ",
+      "url": "https://www.apartments.com/secaucus-nj/",
+      "layouts": [
+        "2BR Listing (check site)",
+        "Residence A4",
+        "Residence A3",
+        "Residence A2"
+      ]
+    }
+  ]
+}
