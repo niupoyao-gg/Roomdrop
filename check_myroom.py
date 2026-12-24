@@ -192,6 +192,5 @@ def main() -> None:
 
     save_seen(current_available)
 
-mm
 if __name__ == "__main__":
     main()
