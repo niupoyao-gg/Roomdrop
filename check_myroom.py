@@ -14,6 +14,7 @@ import urllib.request
 from pathlib import Path
 
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "roomdrop-rvr-alerts")
+APP_URL = os.environ.get("APP_URL", "https://niupoyao-gg.github.io/Roomdrop/")
 WATCHLIST_FILE = Path("watchlist.json")
 STATE_FILE = Path("seen.json")
 
@@ -107,19 +108,22 @@ def save_seen(seen: set[str]) -> None:
     STATE_FILE.write_text(json.dumps(sorted(seen), indent=2), encoding="utf-8")
 
 
-def send_push(title: str, message: str, click_url: str) -> None:
+def send_push(title: str, message: str, listing_url: str = "") -> None:
     if not NTFY_TOPIC:
         raise ValueError("NTFY_TOPIC is empty.")
+    headers = {
+        "Title": title,
+        "Click": APP_URL,
+        "Priority": "high",
+        "Tags": "house,bell",
+    }
+    if listing_url and listing_url.startswith("http"):
+        headers["Actions"] = f"view, Open Listing, {listing_url}"
     req = urllib.request.Request(
         f"https://ntfy.sh/{NTFY_TOPIC}",
         data=message.encode("utf-8"),
         method="POST",
-        headers={
-            "Title": title,
-            "Click": click_url,
-            "Priority": "high",
-            "Tags": "house,bell",
-        },
+        headers=headers,
     )
     with urllib.request.urlopen(req, timeout=15) as resp:
         print(f"Push sent ({resp.status}): {title}")
@@ -188,6 +192,6 @@ def main() -> None:
 
     save_seen(current_available)
 
-
+mm
 if __name__ == "__main__":
-    main()
+    main()    main()
